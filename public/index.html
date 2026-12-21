@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ร้องคิว (RongQ) - คาราโอเกะออนไลน์</title>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<div class="wrap">
+  <div class="logo">🎤 ร้องคิว <span style="font-size:1rem">RongQ</span></div>
+  <p class="muted">สร้างห้องร้องเพลง เปิดจอเล่นเพลงบนทีวีหรือคอม แล้วแชร์ PIN ให้เพื่อนใช้มือถือเลือกเพลงเข้าคิว</p>
+
+  <div class="card" style="margin-top:18px">
+    <h3>เข้าห้องด้วย PIN</h3>
+    <form id="joinForm" class="row">
+      <input type="text" id="joinKey" placeholder="PIN 6 หลัก" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off" class="key">
+      <button class="btn">เข้าห้อง</button>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>สร้างห้องใหม่</h3>
+    <form id="createForm">
+      <input type="text" id="roomName" placeholder="ชื่อห้อง เช่น ปาร์ตี้ริมโขง" maxlength="40">
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="roomPin" placeholder="ตั้ง PIN 6 หลัก" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off" class="key" required>
+        <button type="button" class="btn ghost" id="randPin" title="สุ่ม PIN">🎲</button>
+        <button class="btn purple">สร้างห้อง</button>
+      </div>
+      <div class="muted" style="font-size:.8rem;margin-top:6px">เพื่อนจะใช้ PIN นี้เข้าห้อง เปลี่ยนทีหลังได้</div>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top:14px" id="myRoomsCard">
+    <h3>ห้องของฉัน</h3>
+    <div id="myRooms"></div>
+  </div>
+</div>
+<script src="/common.js"></script>
+<script>
+$('#joinForm').onsubmit = (e) => {
+  e.preventDefault();
+  const k = $('#joinKey').value.trim();
+  if (!/^\d{6}$/.test(k)) return toast('ใส่ PIN ตัวเลขให้ครบ 6 หลัก');
+  location.href = '/room.html?pin=' + encodeURIComponent(k);
+};
+$('#createForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const pin = $('#roomPin').value.trim();
+  if (!/^\d{6}$/.test(pin)) return toast('PIN ต้องเป็นตัวเลข 6 หลัก');
+  const r = await fetch('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#roomName').value, pin }) });
+  const room = await r.json().catch(() => ({}));
+  if (!r.ok) return toast(room.error || 'สร้างห้องไม่สำเร็จ');
+  saveHostRoom(room);
+  location.href = '/tv.html?room=' + room.id;
+};
+$('#randPin').onclick = () => { $('#roomPin').value = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'); };
+document.querySelectorAll('.key').forEach(i => i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); });
+function renderMine() {
+  const rooms = Object.values(hostRooms());
+  if (!rooms.length) { $('#myRooms').innerHTML = '<div class="empty">ยังไม่มีห้อง สร้างห้องแรกได้เลย</div>'; return; }
+  $('#myRooms').innerHTML = rooms.map(r => `
+    <div class="song">
+      <div class="meta"><div class="title">${esc(r.name)}</div><div class="sub">PIN <span class="key">${esc(r.pin)}</span></div></div>
+      <a class="btn small purple" href="/tv.html?room=${esc(r.id)}">📺 จอเล่นเพลง</a>
+      <a class="btn small ghost" href="/room.html?room=${esc(r.id)}">📱 รีโมท</a>
+      <button class="btn small ghost" data-forget="${esc(r.id)}">✕</button>
+    </div>`).join('');
+}
+$('#myRooms').onclick = (e) => {
+  const id = e.target.dataset.forget;
+  if (id && confirm('ลบห้องนี้ออกจากรายการในเครื่องนี้?')) { forgetHostRoom(id); renderMine(); }
+};
+renderMine();
+</script>
+</body></html>

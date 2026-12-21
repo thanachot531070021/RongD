@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จอเล่นเพลง - ร้องคิว (RongQ)</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{overflow:hidden}
+.tv{display:grid;grid-template-columns:1fr 360px;height:100vh}
+.stage{position:relative;background:#000}
+#player,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
+.idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px;background:radial-gradient(circle at 30% 20%,#2a1b5c,#0f0b1e 70%)}
+.idle .big{font-size:3rem;font-weight:800}
+.side{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.side .head{padding:16px;border-bottom:1px solid var(--line)}
+.side .body{flex:1;overflow:auto;padding:8px 10px}
+.keybox{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:14px;padding:10px}
+.keybox img{width:96px;height:96px;background:#fff;border-radius:8px;padding:4px}
+.keybox .key{font-size:1.9rem}
+.np{position:absolute;left:16px;bottom:16px;background:#000a;padding:8px 14px;border-radius:12px;max-width:70%;font-size:.95rem;transition:opacity .4s}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.start{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0f0b1ee6}
+.start .btn{font-size:1.4rem;padding:18px 34px}
+details{margin-top:8px} summary{cursor:pointer;color:var(--muted)}
+@media (max-width:800px){.tv{grid-template-columns:1fr;grid-template-rows:45vh 1fr}body{overflow:auto}.side{border-left:0}}
+</style>
+</head><body>
+<div class="tv">
+  <div class="stage" id="stage">
+    <div id="player"></div>
+    <div class="idle" id="idle">
+      <div class="big">🎤 <span id="idleName"></span></div>
+      <div class="muted" style="font-size:1.2rem">สแกน QR หรือเข้าเว็บแล้วใส่ PIN <b class="key" id="idleKey"></b> เพื่อจองเพลง</div>
+      <img id="idleQr" style="width:220px;height:220px;background:#fff;border-radius:14px;padding:8px" alt="">
+    </div>
+    <div class="np hidden" id="np"></div>
+    <div class="start" id="start"><button class="btn" id="startBtn">▶ เริ่มระบบคาราโอเกะ</button></div>
+  </div>
+  <div class="side">
+    <div class="head">
+      <div class="row" style="justify-content:space-between"><h3 id="roomName" style="margin:0">...</h3><a href="/" class="muted" style="font-size:.85rem">หน้าแรก</a></div>
+      <div class="keybox" style="margin-top:10px">
+        <img id="qr" alt="QR เข้าห้อง">
+        <div><div class="muted" style="font-size:.8rem">PIN เข้าห้อง</div><div class="key" id="key">------</div>
+          <div class="row" style="margin-top:4px;gap:6px"><button class="btn small ghost" id="copyBtn">คัดลอกลิงก์</button><button class="btn small ghost" id="regenBtn">เปลี่ยน PIN</button></div></div>
+      </div>
+      <div class="ctrl">
+        <button class="btn small ghost" id="pauseBtn">⏯ หยุด/เล่น</button>
+        <button class="btn small ghost" id="restartBtn">⏮ เริ่มใหม่</button>
+        <button class="btn small" id="skipBtn">⏭ ข้ามเพลง</button>
+        <button class="btn small ghost" id="fsBtn">⛶ เต็มจอ</button>
+        <a class="btn small purple" id="remoteLink" target="_blank">📱 รีโมท</a>
+      </div>
+      <details>
+        <summary>ตั้งค่าห้อง</summary>
+        <label class="switch">ผลัดกันร้อง (คิวยุติธรรม)<input type="checkbox" id="setFair"></label>
+        <label class="switch">ให้ทุกคนกดข้ามเพลงได้<input type="checkbox" id="setSkip"></label>
+        <label class="switch">จองได้คนละไม่เกิน<input type="number" id="setMax" min="1" max="20" style="width:80px"></label>
+        <button class="btn small ghost" id="clearBtn">ล้างคิวทั้งหมด</button>
+        <button class="btn small ghost" id="deleteBtn" style="color:#ff8aa8">ลบห้อง</button>
+      </details>
+    </div>
+    <div class="body">
+      <div class="muted" style="font-size:.85rem;padding:4px 6px">คิวเพลง (<span id="qCount">0</span>) · ในห้อง <span id="mCount">0</span> คน</div>
+      <div id="queue"></div>
+    </div>
+  </div>
+</div>
+<script src="/common.js"></script>
+<script>
+const roomId = new URLSearchParams(location.search).get('room');
+const host = hostRooms()[roomId];
+if (!host) { alert('เครื่องนี้ไม่ได้เป็นเจ้าของห้องนี้'); location.href = '/'; }
+
+let state = null, player = null, playerReady = false, started = false, currentSongId = null, key = host.pin;
+const socket = connectRoom({ room: roomId });
+
+function setKey(k) {
+  key = k; saveHostRoom({ id: roomId, pin: k });
+  $('#key').textContent = k; $('#idleKey').textContent = k;
+  const qr = '/api/qr?text=' + encodeURIComponent(joinUrl(k));
+  $('#qr').src = qr; $('#idleQr').src = qr;
+}
+setKey(key);
+baseReady.then(() => setKey(key));
+$('#remoteLink').href = '/room.html?room=' + roomId;
+
+socket.on('connect', () => {
+  socket.emit('join', { hostToken: host.hostToken, tv: true, userId: userId(), name: myName() || 'หัวหน้าห้อง' }, (r) => {
+    if (!r.ok) { alert(r.error || 'เข้าห้องไม่ได้'); forgetHostRoom(roomId); location.href = '/'; return; }
+    if (r.pin && r.pin !== key) setKey(r.pin);
+    render(r.state);
+  });
+});
+socket.on('state', render);
+socket.on('pin', setKey);
+socket.on('members', (m) => { if (state) { state.members = m; $('#mCount').textContent = m.length; } });
+socket.on('control', (a) => {
+  if (!playerReady) return;
+  if (a === 'pause') player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo();
+  if (a === 'play') player.playVideo();
+  if (a === 'restart') { player.seekTo(0); player.playVideo(); }
+});
+socket.on('roomDeleted', () => { forgetHostRoom(roomId); location.href = '/'; });
+
+function render(s) {
+  state = s;
+  $('#roomName').textContent = s.name; $('#idleName').textContent = s.name; document.title = s.name + ' - จอเล่นเพลง';
+  $('#qCount').textContent = s.queue.length; $('#mCount').textContent = s.members.length;
+  $('#setFair').checked = s.settings.fairQueue; $('#setSkip').checked = s.settings.guestsCanSkip; $('#setMax').value = s.settings.maxPerPerson;
+  const np = s.nowPlaying;
+  $('#queue').innerHTML =
+    (np ? `<div class="muted" style="font-size:.8rem;padding:6px">กำลังเล่น</div>` + songHtml(np, '▶') : '') +
+    (s.queue.length ? `<div class="muted" style="font-size:.8rem;padding:6px">ถัดไป</div>` + s.queue.map((q, i) => songHtml(q, i + 1, {
+      actions: `<div style="display:flex;flex-direction:column;gap:4px">${i > 0 ? `<button class="btn small ghost" data-pin="${esc(q.id)}" title="ให้เล่นเป็นเพลงถัดไป">⤒</button>` : ''}<button class="btn small ghost" data-del="${esc(q.id)}" title="ลบ">✕</button></div>`
+    })).join('') : '<div class="empty">ยังไม่มีเพลงในคิว<br>ให้เพื่อนสแกน QR แล้วจองเพลงได้เลย</div>');
+  syncPlayer();
+}
+
+function syncPlayer() {
+  const np = state && state.nowPlaying;
+  $('#idle').classList.toggle('hidden', !!np);
+  if (!np) { currentSongId = null; if (playerReady) player.stopVideo(); $('#np').classList.add('hidden'); return; }
+  if (!playerReady || !started || np.id === currentSongId) return;
+  currentSongId = np.id;
+  player.loadVideoById(np.videoId);
+  const next = state.queue[0];
+  showNp(`🎤 <b>${esc(np.byName)}</b> · ${esc(np.title)}${next ? `<br><span class="muted">ถัดไป: ${esc(next.byName)} · ${esc(next.title)}</span>` : ''}`);
+}
+let npTimer;
+function showNp(html) {
+  const el = $('#np'); el.innerHTML = html; el.classList.remove('hidden'); el.style.opacity = 1;
+  clearTimeout(npTimer); npTimer = setTimeout(() => el.style.opacity = 0, 10000);
+}
+
+// YouTube player (ใช้โดเมน youtube-nocookie)
+const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3 },
+    events: {
+      onReady: () => { playerReady = true; syncPlayer(); },
+      onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED && currentSongId) socket.emit('ended', currentSongId); },
+      onError: () => {
+        toast('คลิปนี้เปิดบนเว็บอื่นไม่ได้ ข้ามไปเพลงถัดไป');
+        const id = currentSongId; setTimeout(() => socket.emit('ended', id), 2500);
+      },
+    },
+  });
+};
+
+$('#startBtn').onclick = () => { started = true; $('#start').remove(); syncPlayer(); };
+$('#skipBtn').onclick = () => socket.emit('skip');
+$('#pauseBtn').onclick = () => socket.emit('control', 'pause');
+$('#restartBtn').onclick = () => socket.emit('control', 'restart');
+$('#fsBtn').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else $('#stage').requestFullscreen?.();
+};
+$('#copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(joinUrl(key)); toast('คัดลอกลิงก์แล้ว'); } catch { prompt('ลิงก์เข้าห้อง', joinUrl(key)); } };
+$('#regenBtn').onclick = () => {
+  const pin = (prompt('ตั้ง PIN ใหม่ 6 หลัก (PIN เดิมจะใช้เข้าห้องไม่ได้อีก คนที่อยู่ในห้องแล้วยังอยู่ต่อได้)', '') || '').trim();
+  if (!pin) return;
+  if (!/^\d{6}$/.test(pin)) return toast('PIN ต้องเป็นตัวเลข 6 หลัก');
+  socket.emit('changePin', pin, (r) => { if (r.ok) { setKey(r.pin); toast('PIN ใหม่: ' + r.pin); } else toast(r.error); });
+};
+$('#queue').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.del) socket.emit('remove', b.dataset.del);
+  if (b.dataset.pin) socket.emit('pin', b.dataset.pin);
+};
+$('#setFair').onchange = (e) => socket.emit('settings', { fairQueue: e.target.checked });
+$('#setSkip').onchange = (e) => socket.emit('settings', { guestsCanSkip: e.target.checked });
+$('#setMax').onchange = (e) => socket.emit('settings', { maxPerPerson: parseInt(e.target.value, 10) || 3 });
+$('#clearBtn').onclick = () => confirm('ล้างคิวทั้งหมด?') && socket.emit('clearQueue');
+$('#deleteBtn').onclick = () => confirm('ลบห้องนี้ถาวร?') && socket.emit('deleteRoom');
+</script>
+</body></html>

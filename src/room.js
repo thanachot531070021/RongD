@@ -1,0 +1,273 @@
+import { DurableObject } from 'cloudflare:workers';
+
+const ROOM_TTL_MS = 3 * 24 * 60 * 60 * 1000; // ห้องที่ไม่มีใครใช้ 3 วันจะถูกลบ
+const PIN_RE = /^\d{6}$/;
+const genId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+// ห้องคาราโอเกะหนึ่งห้อง: เก็บคิวเพลง และส่งสถานะให้ทุกเครื่องในห้องแบบเรียลไทม์
+export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.room = null;
+    ctx.blockConcurrencyWhile(async () => { this.room = (await ctx.storage.get('room')) || null; });
+  }
+
+  // ---------- เรียกจาก Worker ----------
+  async init({ id, name, pin, hostToken }) {
+    this.room = {
+      id, name, pin, hostToken,
+      createdAt: Date.now(), lastActive: Date.now(),
+      settings: { fairQueue: true, maxPerPerson: 3, guestsCanSkip: false },
+      nowPlaying: null, queue: [], history: [], lastSang: {},
+    };
+    await this.persist();
+  }
+
+  async info() {
+    return this.room ? { name: this.room.name } : null;
+  }
+
+  async fetch(req) {
+    if (!this.room) return new Response('ไม่พบห้อง', { status: 404 });
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({});
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  async alarm() {
+    if (!this.room) return;
+    if (Date.now() - this.room.lastActive >= ROOM_TTL_MS) {
+      await this.deleteRoom();
+    } else {
+      await this.ctx.storage.setAlarm(this.room.lastActive + ROOM_TTL_MS);
+    }
+  }
+
+  // ---------- WebSocket ----------
+  async webSocketMessage(ws, raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    if (!msg || typeof msg.t !== 'string') return;
+    const reply = (data) => { if (msg.rid != null) this.send(ws, { t: 'ack', rid: msg.rid, ...data }); };
+    const me = ws.deserializeAttachment() || {};
+    const room = this.room;
+    if (!room) { reply({ ok: false, error: 'ห้องนี้ถูกปิดแล้ว' }); return; }
+
+    if (msg.t === 'join') {
+      const p = msg.d || {};
+      const isHost = !!p.hostToken && p.hostToken === room.hostToken;
+      // คนที่เข้าด้วย PIN ต้องใช้ PIN ปัจจุบันของห้อง (เปลี่ยน PIN แล้ว PIN เก่าใช้ไม่ได้)
+      if (!isHost && String(p.pin || '') !== room.pin) { reply({ ok: false, error: 'PIN ไม่ถูกต้อง หรือหัวหน้าห้องเปลี่ยน PIN แล้ว' }); return; }
+      const att = {
+        joined: true,
+        userId: String(p.userId || genId()).slice(0, 40),
+        name: String(p.name || '').trim().slice(0, 30) || 'ผู้ร่วมร้อง',
+        isHost, isTv: isHost && !!p.tv,
+      };
+      ws.serializeAttachment(att);
+      reply({ ok: true, isHost, pin: isHost ? room.pin : undefined, state: this.publicState() });
+      await this.broadcast();
+      return;
+    }
+
+    if (!me.joined) { reply({ ok: false, error: 'ยังไม่ได้เข้าห้อง' }); return; }
+    const canControl = me.isHost || me.isTv;
+    const d = msg.d;
+
+    switch (msg.t) {
+      case 'add': {
+        const v = d || {};
+        if (!/^[\w-]{11}$/.test(v.videoId || '')) return reply({ ok: false, error: 'เพิ่มเพลงไม่ได้' });
+        const mine = room.queue.filter(s => s.byId === me.userId).length;
+        if (!me.isHost && mine >= room.settings.maxPerPerson) {
+          return reply({ ok: false, error: `จองได้คนละไม่เกิน ${room.settings.maxPerPerson} เพลง รอให้ถึงคิวก่อนนะ` });
+        }
+        if (room.queue.some(s => s.videoId === v.videoId) || (room.nowPlaying && room.nowPlaying.videoId === v.videoId)) {
+          return reply({ ok: false, error: 'เพลงนี้อยู่ในคิวแล้ว' });
+        }
+        const song = {
+          id: genId(), videoId: v.videoId,
+          title: String(v.title || '').slice(0, 200), channel: String(v.channel || '').slice(0, 100),
+          duration: String(v.duration || '').slice(0, 12),
+          byId: me.userId, byName: me.name, addedAt: Date.now(), pinned: false,
+        };
+        room.queue.push(song);
+        this.reorderQueue();
+        if (!room.nowPlaying) this.playNext();
+        await this.broadcast();
+        return reply({ ok: true, position: room.queue.findIndex(s => s.id === song.id) + 1 });
+      }
+      case 'remove': {
+        const s = room.queue.find(x => x.id === d);
+        if (!s || (s.byId !== me.userId && !canControl)) return;
+        room.queue = room.queue.filter(x => x.id !== d);
+        return this.broadcast();
+      }
+      case 'pin': { // ดันเพลงขึ้นเป็นเพลงถัดไป
+        if (!canControl) return;
+        const s = room.queue.find(x => x.id === d); if (!s) return;
+        room.queue.forEach(x => { x.pinned = false; });
+        s.pinned = true;
+        this.reorderQueue();
+        return this.broadcast();
+      }
+      case 'skip': {
+        if (!room.nowPlaying) return;
+        const own = room.nowPlaying.byId === me.userId;
+        if (!canControl && !own && !room.settings.guestsCanSkip) return;
+        this.playNext();
+        return this.broadcast();
+      }
+      case 'ended': { // จอทีวีแจ้งว่าเพลงจบ
+        if (!me.isTv || !room.nowPlaying || room.nowPlaying.id !== d) return;
+        this.playNext();
+        return this.broadcast();
+      }
+      case 'control': { // หยุด/เล่น/เริ่มใหม่ ส่งต่อไปที่จอทีวี
+        const own = room.nowPlaying && room.nowPlaying.byId === me.userId;
+        if (!canControl && !own) return;
+        if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d });
+        return;
+      }
+      case 'settings': {
+        if (!canControl || !d) return;
+        if (typeof d.fairQueue === 'boolean') room.settings.fairQueue = d.fairQueue;
+        if (typeof d.guestsCanSkip === 'boolean') room.settings.guestsCanSkip = d.guestsCanSkip;
+        if (Number.isInteger(d.maxPerPerson)) room.settings.maxPerPerson = Math.max(1, Math.min(20, d.maxPerPerson));
+        if (typeof d.name === 'string' && d.name.trim()) room.name = d.name.trim().slice(0, 40);
+        this.reorderQueue();
+        return this.broadcast();
+      }
+      case 'changePin': { // หัวหน้าห้องตั้ง PIN ใหม่ PIN เก่าใช้เข้าห้องไม่ได้อีก (คนที่อยู่ในห้องแล้วยังอยู่ต่อ)
+        if (!me.isHost) return reply({ ok: false, error: 'เฉพาะหัวหน้าห้อง' });
+        const pin = String(d || '');
+        if (!PIN_RE.test(pin)) return reply({ ok: false, error: 'PIN ต้องเป็นตัวเลข 6 หลัก' });
+        if (pin === room.pin) return reply({ ok: true, pin });
+        const reg = this.env.REGISTRY.get(this.env.REGISTRY.idFromName('global'));
+        if (!(await reg.claim(pin, room.id))) return reply({ ok: false, error: 'PIN นี้มีห้องอื่นใช้อยู่แล้ว' });
+        await reg.release(room.pin, room.id);
+        room.pin = pin;
+        await this.persist();
+        for (const w of this.ctx.getWebSockets()) {
+          const a = w.deserializeAttachment() || {};
+          if (a.isHost) this.send(w, { t: 'pin', d: pin });
+        }
+        return reply({ ok: true, pin });
+      }
+      case 'clearQueue': {
+        if (!canControl) return;
+        room.queue = [];
+        return this.broadcast();
+      }
+      case 'deleteRoom': {
+        if (!me.isHost) return;
+        return this.deleteRoom();
+      }
+    }
+  }
+
+  async webSocketClose(ws) {
+    try { ws.close(); } catch {}
+    this.sendAll({ t: 'members', d: this.members(ws) });
+  }
+  async webSocketError(ws) { await this.webSocketClose(ws); }
+
+  // ---------- คิวแบบผลัดกันร้อง ----------
+  // ทุกคนได้ร้องคนละเพลงวนเป็นรอบ เพลงแรกของทุกคนมาก่อนเพลงที่สองของใครก็ตาม
+  // คนที่เพิ่งได้ร้อง จะไปอยู่ท้ายรอบ ไม่ต้องแย่งกันกด
+  reorderQueue() {
+    const room = this.room;
+    const pinned = room.queue.filter(s => s.pinned);
+    const rest = room.queue.filter(s => !s.pinned).sort((a, b) => a.addedAt - b.addedAt);
+    if (!room.settings.fairQueue) { room.queue = [...pinned, ...rest]; return; }
+    const lastSang = room.lastSang || {};
+    const byUser = new Map();
+    for (const s of rest) {
+      if (!byUser.has(s.byId)) byUser.set(s.byId, []);
+      byUser.get(s.byId).push(s);
+    }
+    const users = [...byUser.keys()].sort((a, b) => {
+      const la = lastSang[a] || 0, lb = lastSang[b] || 0;
+      if (la !== lb) return la - lb;
+      return byUser.get(a)[0].addedAt - byUser.get(b)[0].addedAt;
+    });
+    const ordered = [];
+    for (let round = 0; ; round++) {
+      let any = false;
+      for (const u of users) {
+        const s = byUser.get(u)[round];
+        if (s) { ordered.push(s); any = true; }
+      }
+      if (!any) break;
+    }
+    room.queue = [...pinned, ...ordered];
+  }
+
+  playNext() {
+    const room = this.room;
+    if (room.nowPlaying) {
+      room.history.push({ ...room.nowPlaying, endedAt: Date.now() });
+      if (room.history.length > 50) room.history.shift();
+    }
+    this.reorderQueue();
+    room.nowPlaying = room.queue.shift() || null;
+    if (room.nowPlaying) {
+      room.lastSang = room.lastSang || {};
+      room.lastSang[room.nowPlaying.byId] = Date.now();
+      room.nowPlaying.startedAt = Date.now();
+    }
+    this.reorderQueue();
+  }
+
+  // ---------- ส่งข้อมูล ----------
+  members(exclude) {
+    const seen = new Map();
+    for (const w of this.ctx.getWebSockets()) {
+      if (w === exclude) continue;
+      const a = w.deserializeAttachment() || {};
+      if (a.joined && !a.isTv) seen.set(a.userId, { id: a.userId, name: a.name, isHost: a.isHost });
+    }
+    return [...seen.values()];
+  }
+
+  publicState() {
+    const r = this.room;
+    return {
+      id: r.id, name: r.name, settings: r.settings, nowPlaying: r.nowPlaying,
+      queue: r.queue, history: r.history.slice(-20), members: this.members(),
+    };
+  }
+
+  send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch {} }
+  sendAll(obj) {
+    const s = JSON.stringify(obj);
+    for (const w of this.ctx.getWebSockets()) {
+      const a = w.deserializeAttachment() || {};
+      if (a.joined) { try { w.send(s); } catch {} }
+    }
+  }
+
+  async broadcast() {
+    this.room.lastActive = Date.now();
+    this.sendAll({ t: 'state', d: this.publicState() });
+    await this.persist();
+  }
+
+  async persist() {
+    await this.ctx.storage.put('room', this.room);
+    const alarm = await this.ctx.storage.getAlarm();
+    if (!alarm) await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
+  }
+
+  async deleteRoom() {
+    const room = this.room;
+    this.sendAll({ t: 'roomDeleted' });
+    const reg = this.env.REGISTRY.get(this.env.REGISTRY.idFromName('global'));
+    await reg.release(room.pin, room.id);
+    this.room = null;
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    for (const w of this.ctx.getWebSockets()) { try { w.close(1000, 'room deleted'); } catch {} }
+  }
+}

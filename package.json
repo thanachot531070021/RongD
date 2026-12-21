@@ -1,0 +1,19 @@
+{
+  "name": "rongq",
+  "version": "1.0.0",
+  "description": "ร้องคิว (RongQ) เว็บคาราโอเกะหลายห้อง จองเพลงจาก YouTube ด้วย PIN ห้อง",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.176.1"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "private": true,
+  "type": "module"
+}
