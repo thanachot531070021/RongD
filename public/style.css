@@ -1,7 +1,7 @@
 /* ร้องคิว — โทนตู้คาราโอเกะ: ดำ ครีม และเหลืองป้ายไฟ */
 :root{
   --bg:#121110;--panel:#1a1917;--panel2:#22201d;--line:#2f2d29;
-  --text:#efe9df;--muted:#958d81;--accent:#f5c518;--accent-ink:#1a1500;--live:#ff5a3c;
+  --text:#efe9df;--muted:#958d81;--accent:#f5c518;--accent-ink:#1a1500;--live:#ff5a3c;--ok:#3ccf7a;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --sans:"Anuphan","IBM Plex Sans Thai",system-ui,sans-serif;
 }
@@ -60,8 +60,29 @@ h3{font-size:1.05rem}
 .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
 
 /* อื่น ๆ */
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:6px;z-index:99;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;text-align:center;font-weight:600}
-.toast.show{opacity:1;transform:translate(-50%,0)}
+/* แจ้งเตือน */
+.toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:200;width:min(420px,calc(100vw - 24px));pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--muted);color:var(--text);padding:11px 14px;border-radius:6px;box-shadow:0 12px 30px #0008;font-size:.93rem;pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .22s,transform .22s}
+.toast.show{opacity:1;transform:none}
+.toast .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:.78rem;font-weight:600;background:var(--line);color:var(--text)}
+.toast.ok{border-left-color:var(--ok)} .toast.ok .ic{background:var(--ok);color:#06210f}
+.toast.error{border-left-color:var(--live)} .toast.error .ic{background:var(--live);color:#2a0800}
+.toast.info{border-left-color:var(--accent)} .toast.info .ic{background:var(--accent);color:var(--accent-ink)}
+
+/* กล่องโต้ตอบ */
+.dlg-back{position:fixed;inset:0;z-index:150;background:#0a0908cc;display:grid;place-items:center;padding:18px;opacity:0;transition:opacity .18s}
+.dlg-back.show{opacity:1}
+.dlg{width:min(400px,100%);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;padding:22px;box-shadow:0 24px 60px #000a;transform:translateY(8px) scale(.98);transition:transform .18s}
+.dlg-back.show .dlg{transform:none}
+.dlg-title{font-size:1.15rem;margin:0 0 6px}
+.dlg-msg{margin:0 0 16px;font-size:.93rem;line-height:1.55}
+.dlg-input{margin-top:2px}
+.dlg-input.bad{border-color:var(--live)}
+.dlg-err{color:#ff8b78;font-size:.82rem;min-height:1.2em;margin:6px 0 4px}
+.dlg-copy input{font-family:var(--mono);font-size:.85rem;margin-bottom:14px}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.dlg-btns .btn{min-width:96px}
+.btn.red{background:var(--live);border-color:var(--live);color:#fff}
 .empty{color:var(--muted);padding:28px 4px;font-size:.95rem}
 .hidden{display:none!important}
 .spinner{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:24px 4px}

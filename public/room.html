@@ -48,11 +48,11 @@
 </div>
 
 <div class="overlay hidden" id="nameBox">
-  <form class="card" style="width:100%;max-width:380px" id="nameForm">
+  <form class="dlg" style="transform:none" id="nameForm">
     <h3 id="nameTitle">ชื่อเล่นของคุณ</h3>
     <p class="muted" style="font-size:.9rem;margin-top:-4px">จะขึ้นบนจอตอนถึงคิวคุณร้อง</p>
     <input type="text" id="nameInput" maxlength="30" placeholder="ชื่อเล่นของคุณ" required>
-    <button class="btn" style="width:100%;margin-top:12px">เข้าห้อง</button>
+    <button class="btn" style="width:100%;margin-top:14px">เข้าห้อง</button>
   </form>
 </div>
 
@@ -64,13 +64,25 @@ const host = roomId && hostRooms()[roomId];
 let key = params.get('pin') || (host && host.pin) || '';
 let state = null, isHost = false, results = [];
 let socket = null;
-function startSocket() {
+function showJoinError(msg) {
+  if (socket) socket.close();
+  document.body.innerHTML = `<div class="wrap" style="min-height:100vh;display:grid;place-items:center"><div style="max-width:360px">
+    <div class="logo" style="font-size:1.1rem">ร้องคิว <span class="tag">RONGQ</span></div>
+    <h2 style="margin:22px 0 8px;font-size:1.6rem">เข้าห้องไม่ได้</h2>
+    <p class="muted" style="margin:0 0 20px">${esc(msg)} ลองขอ PIN ล่าสุดจากคนที่เปิดจอเล่นเพลง</p>
+    <a class="btn" href="/">กลับไปใส่ PIN ใหม่</a></div></div>`;
+}
+async function startSocket() {
+  if (!host) { // เช็กก่อนว่า PIN นี้มีห้องจริง จะได้ไม่ต่อใหม่วนไปเรื่อย ๆ
+    const r = await fetch('/api/rooms/check/' + encodeURIComponent(key)).catch(() => null);
+    if (r && !r.ok) { const j = await r.json().catch(() => ({})); return showJoinError(j.error || `ไม่พบห้องที่ใช้ PIN ${key}`); }
+  }
   socket = connectRoom(host ? { room: roomId } : { pin: key });
   socket.on('connect', join);
   socket.on('state', render);
   socket.on('pin', (k) => { key = k; });
   socket.on('members', (m) => { $('#mCount').textContent = m.length; });
-  socket.on('roomDeleted', () => { alert('ห้องนี้ถูกปิดแล้ว'); location.href = '/'; });
+  socket.on('roomDeleted', async () => { await alertBox('ห้องนี้ถูกปิดแล้ว', 'หัวหน้าห้องลบห้องนี้ไปแล้ว ขอบคุณที่มาร่วมร้องนะ', 'กลับหน้าแรก'); location.href = '/'; });
 }
 
 function askName() {
@@ -91,8 +103,7 @@ function join() {
   if (host) p.hostToken = host.hostToken;
   socket.emit('join', p, (r) => {
     if (!r.ok) {
-      socket.close();
-      document.body.innerHTML = `<div class="wrap"><div class="card" style="margin-top:40px;text-align:center"><h2>เข้าห้องไม่ได้</h2><p class="muted">${esc(r.error)}<br>ขอ PIN ล่าสุดจากหัวหน้าห้อง</p><a class="btn" href="/">กลับหน้าแรก</a></div></div>`;
+      showJoinError(r.error);
       return;
     }
     isHost = r.isHost;
@@ -173,8 +184,8 @@ $('#results').onclick = (e) => {
   const v = results[+b.dataset.add];
   b.disabled = true; b.textContent = '...';
   socket.emit('add', v, (r) => {
-    if (!r.ok) { toast(r.error); b.disabled = false; b.textContent = 'จอง'; return; }
-    toast(r.position ? `จองแล้ว อยู่คิวที่ ${r.position}` : 'ถึงตาคุณร้องแล้ว');
+    if (!r.ok) { toast(r.error, 'error'); b.disabled = false; b.textContent = 'จอง'; return; }
+    toast(r.position ? `จองแล้ว อยู่คิวที่ ${r.position}` : 'ถึงตาคุณร้องแล้ว', 'ok');
   });
 };
 $('#queue').onclick = (e) => {

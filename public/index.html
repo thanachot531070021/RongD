@@ -60,16 +60,16 @@
 $('#joinForm').onsubmit = (e) => {
   e.preventDefault();
   const k = $('#joinKey').value.trim();
-  if (!/^\d{6}$/.test(k)) return toast('ใส่ PIN ตัวเลขให้ครบ 6 หลัก');
+  if (!/^\d{6}$/.test(k)) return toast('ใส่ PIN ตัวเลขให้ครบ 6 หลัก', 'error');
   location.href = '/room.html?pin=' + encodeURIComponent(k);
 };
 $('#createForm').onsubmit = async (e) => {
   e.preventDefault();
   const pin = $('#roomPin').value.trim();
-  if (!/^\d{6}$/.test(pin)) return toast('PIN ต้องเป็นตัวเลข 6 หลัก');
+  if (!/^\d{6}$/.test(pin)) return toast('PIN ต้องเป็นตัวเลข 6 หลัก', 'error');
   const r = await fetch('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#roomName').value, pin }) });
   const room = await r.json().catch(() => ({}));
-  if (!r.ok) return toast(room.error || 'สร้างห้องไม่สำเร็จ');
+  if (!r.ok) return toast(room.error || 'สร้างห้องไม่สำเร็จ', 'error');
   saveHostRoom(room);
   location.href = '/tv.html?room=' + room.id;
 };
@@ -86,9 +86,10 @@ function renderMine() {
       <button class="btn small ghost icon" title="ลบออกจากรายการ" data-forget="${esc(r.id)}">×</button>
     </div>`).join('');
 }
-$('#myRooms').onclick = (e) => {
-  const id = e.target.dataset.forget;
-  if (id && confirm('ลบห้องนี้ออกจากรายการในเครื่องนี้?')) { forgetHostRoom(id); renderMine(); }
+$('#myRooms').onclick = async (e) => {
+  const id = e.target.closest('[data-forget]')?.dataset.forget; if (!id) return;
+  const ok = await confirmBox('เอาห้องนี้ออกจากรายการ?', 'ห้องยังอยู่และเพื่อนยังใช้ PIN เดิมได้ แต่เครื่องนี้จะไม่มีสิทธิ์หัวหน้าห้องอีก ถ้าจะปิดห้องจริง ให้กด "ลบห้อง" ที่จอเล่นเพลง', 'เอาออก', true);
+  if (ok) { forgetHostRoom(id); renderMine(); toast('เอาออกจากรายการแล้ว', 'ok'); }
 };
 renderMine();
 </script>

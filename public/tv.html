@@ -94,7 +94,7 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
 <script>
 const roomId = new URLSearchParams(location.search).get('room');
 const host = hostRooms()[roomId];
-if (!host) { alert('เครื่องนี้ไม่ได้เป็นเจ้าของห้องนี้'); location.href = '/'; }
+if (!host) { alertBox('เปิดจอเล่นเพลงไม่ได้', 'เครื่องนี้ไม่ได้เป็นคนสร้างห้องนี้ จอเล่นเพลงเปิดได้จากเครื่องที่สร้างห้องเท่านั้น', 'กลับหน้าแรก').then(() => location.href = '/'); throw new Error('not host'); }
 
 let state = null, player = null, playerReady = false, started = false, currentSongId = null, key = host.pin;
 const socket = connectRoom({ room: roomId });
@@ -111,7 +111,7 @@ $('#remoteLink').href = '/room.html?room=' + roomId;
 
 socket.on('connect', () => {
   socket.emit('join', { hostToken: host.hostToken, tv: true, userId: userId(), name: myName() || 'หัวหน้าห้อง' }, (r) => {
-    if (!r.ok) { alert(r.error || 'เข้าห้องไม่ได้'); forgetHostRoom(roomId); location.href = '/'; return; }
+    if (!r.ok) { forgetHostRoom(roomId); alertBox('ห้องนี้ไม่มีแล้ว', 'ห้องอาจถูกลบไป หรือไม่มีใครใช้นานเกิน 3 วัน สร้างห้องใหม่ได้เลย', 'กลับหน้าแรก').then(() => location.href = '/'); return; }
     if (r.pin && r.pin !== key) setKey(r.pin);
     render(r.state);
   });
@@ -167,7 +167,7 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => { playerReady = true; syncPlayer(); },
       onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED && currentSongId) socket.emit('ended', currentSongId); },
       onError: () => {
-        toast('คลิปนี้เปิดบนเว็บอื่นไม่ได้ ข้ามไปเพลงถัดไป');
+        toast('คลิปนี้เจ้าของไม่ให้เปิดนอก YouTube ข้ามไปเพลงถัดไป', 'error');
         const id = currentSongId; setTimeout(() => socket.emit('ended', id), 2500);
       },
     },
@@ -182,12 +182,19 @@ $('#fsBtn').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else $('#stage').requestFullscreen?.();
 };
-$('#copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(joinUrl(key)); toast('คัดลอกลิงก์แล้ว'); } catch { prompt('ลิงก์เข้าห้อง', joinUrl(key)); } };
-$('#regenBtn').onclick = () => {
-  const pin = (prompt('ตั้ง PIN ใหม่ 6 หลัก (PIN เดิมจะใช้เข้าห้องไม่ได้อีก คนที่อยู่ในห้องแล้วยังอยู่ต่อได้)', '') || '').trim();
+$('#copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(joinUrl(key)); toast('คัดลอกลิงก์เข้าห้องแล้ว', 'ok'); }
+  catch { dialog({ title: 'ลิงก์เข้าห้อง', message: 'คัดลอกลิงก์นี้ไปส่งให้เพื่อน', copy: joinUrl(key), alert: true, confirmText: 'ปิด' }); }
+};
+$('#regenBtn').onclick = async () => {
+  const pin = await dialog({
+    title: 'เปลี่ยน PIN ห้อง',
+    message: 'PIN เดิมจะใช้เข้าห้องไม่ได้อีก คนที่อยู่ในห้องแล้วยังอยู่ต่อได้',
+    input: { placeholder: 'PIN ใหม่ 6 หลัก', numeric: true, mono: true, maxLength: 6, pattern: /^\d{6}$/, error: 'PIN ต้องเป็นตัวเลข 6 หลัก' },
+    confirmText: 'เปลี่ยน PIN',
+  });
   if (!pin) return;
-  if (!/^\d{6}$/.test(pin)) return toast('PIN ต้องเป็นตัวเลข 6 หลัก');
-  socket.emit('changePin', pin, (r) => { if (r.ok) { setKey(r.pin); toast('PIN ใหม่: ' + r.pin); } else toast(r.error); });
+  socket.emit('changePin', pin, (r) => { if (r.ok) { setKey(r.pin); toast('เปลี่ยน PIN เป็น ' + r.pin + ' แล้ว', 'ok'); } else toast(r.error, 'error'); });
 };
 $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -197,7 +204,7 @@ $('#queue').onclick = (e) => {
 $('#setFair').onchange = (e) => socket.emit('settings', { fairQueue: e.target.checked });
 $('#setSkip').onchange = (e) => socket.emit('settings', { guestsCanSkip: e.target.checked });
 $('#setMax').onchange = (e) => socket.emit('settings', { maxPerPerson: parseInt(e.target.value, 10) || 3 });
-$('#clearBtn').onclick = () => confirm('ล้างคิวทั้งหมด?') && socket.emit('clearQueue');
-$('#deleteBtn').onclick = () => confirm('ลบห้องนี้ถาวร?') && socket.emit('deleteRoom');
+$('#clearBtn').onclick = async () => { if (await confirmBox('ล้างคิวทั้งหมด?', 'เพลงที่ทุกคนจองไว้จะหายหมด เพลงที่กำลังเล่นอยู่ยังเล่นต่อ', 'ล้างคิว', true)) { socket.emit('clearQueue'); toast('ล้างคิวแล้ว', 'ok'); } };
+$('#deleteBtn').onclick = async () => { if (await confirmBox('ลบห้องนี้ถาวร?', 'ทุกคนในห้องจะถูกพาออก คิวเพลงจะหายหมด และ PIN นี้จะว่างให้ห้องอื่นใช้', 'ลบห้อง', true)) socket.emit('deleteRoom'); };
 </script>
 </body></html>

@@ -15,12 +15,85 @@ function hostRooms() { try { return JSON.parse(localStorage.getItem('k_host') ||
 function saveHostRoom(r) { const all = hostRooms(); all[r.id] = { ...all[r.id], ...r }; localStorage.setItem('k_host', JSON.stringify(all)); }
 function forgetHostRoom(id) { const all = hostRooms(); delete all[id]; localStorage.setItem('k_host', JSON.stringify(all)); }
 
-function toast(msg) {
-  let t = $('.toast');
-  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+// ---------- แจ้งเตือนมุมจอ ----------
+// toast('ข้อความ') / toast('จองแล้ว', 'ok') / toast('ผิดพลาด', 'error')
+const TOAST_ICON = { ok: '✓', error: '!', info: 'i' };
+function toast(msg, type = 'info') {
+  let box = $('.toasts');
+  if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = `<span class="ic">${TOAST_ICON[type] || 'i'}</span><span class="msg"></span>`;
+  t.querySelector('.msg').textContent = msg;
+  box.appendChild(t);
+  while (box.children.length > 3) box.firstChild.remove();
+  requestAnimationFrame(() => t.classList.add('show'));
+  const close = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 250); };
+  t.onclick = close;
+  setTimeout(close, type === 'error' ? 4500 : 2800);
 }
+
+// ---------- กล่องโต้ตอบ (แทน alert / confirm / prompt ของเบราว์เซอร์) ----------
+// const ok = await dialog({ title, message, confirmText, danger: true })
+// const pin = await dialog({ title, input: { placeholder, pattern: /^\d{6}$/, error: '...' } })
+function dialog(o = {}) {
+  return new Promise((resolve) => {
+    const back = document.createElement('div');
+    back.className = 'dlg-back';
+    back.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">
+      <h3 class="dlg-title"></h3><p class="dlg-msg muted"></p>
+      ${o.input ? `<input type="text" class="dlg-input ${o.input.mono ? 'key' : ''}" autocomplete="off"><div class="dlg-err"></div>` : ''}
+      ${o.copy ? `<div class="dlg-copy"><input type="text" readonly class="dlg-copytext"></div>` : ''}
+      <div class="dlg-btns">${o.alert ? '' : '<button class="btn ghost" data-v="0"></button>'}<button class="btn ${o.danger ? 'red' : ''}" data-v="1"></button></div>
+    </div>`;
+    back.querySelector('.dlg-title').textContent = o.title || '';
+    const msg = back.querySelector('.dlg-msg');
+    if (o.message) msg.textContent = o.message; else msg.remove();
+    const okBtn = back.querySelector('[data-v="1"]');
+    okBtn.textContent = o.confirmText || 'ตกลง';
+    const cancelBtn = back.querySelector('[data-v="0"]');
+    if (cancelBtn) cancelBtn.textContent = o.cancelText || 'ยกเลิก';
+    const inp = back.querySelector('.dlg-input');
+    if (inp) {
+      inp.placeholder = o.input.placeholder || '';
+      inp.value = o.input.value || '';
+      if (o.input.maxLength) inp.maxLength = o.input.maxLength;
+      if (o.input.numeric) { inp.inputMode = 'numeric'; inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); }; }
+    }
+    const cp = back.querySelector('.dlg-copytext');
+    if (cp) cp.value = o.copy;
+    document.body.appendChild(back);
+    requestAnimationFrame(() => back.classList.add('show'));
+    const prevFocus = document.activeElement;
+    (inp || cp || okBtn).focus(); if (cp) cp.select();
+
+    function done(v) {
+      back.classList.remove('show');
+      document.removeEventListener('keydown', onKey, true);
+      setTimeout(() => { back.remove(); prevFocus && prevFocus.focus && prevFocus.focus(); }, 200);
+      resolve(v);
+    }
+    function submit() {
+      if (!inp) return done(true);
+      const v = inp.value.trim();
+      if (o.input.pattern && !o.input.pattern.test(v)) {
+        back.querySelector('.dlg-err').textContent = o.input.error || 'รูปแบบไม่ถูกต้อง';
+        inp.classList.add('bad'); inp.focus(); return;
+      }
+      done(v);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); done(o.alert ? true : null); }
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    }
+    document.addEventListener('keydown', onKey, true);
+    okBtn.onclick = submit;
+    if (cancelBtn) cancelBtn.onclick = () => done(null);
+    back.onclick = (e) => { if (e.target === back && !o.alert) done(null); };
+  });
+}
+const confirmBox = (title, message, confirmText, danger) => dialog({ title, message, confirmText, danger });
+const alertBox = (title, message, confirmText) => dialog({ title, message, confirmText, alert: true });
 
 // ถ้าเปิดจากเครื่องตัวเอง (localhost) ให้ QR ชี้ไปที่ IP ในวง Wi-Fi แทน มือถือจะได้เข้าได้
 let baseUrl = location.origin;
