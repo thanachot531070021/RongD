@@ -71,12 +71,12 @@ const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefaul
 function songHtml(s, i, opts = {}) {
   const me = s.byId === userId();
   return `<div class="song" data-id="${esc(s.id)}">
-    ${i != null ? `<div class="num">${i}</div>` : ''}
+    ${i != null ? `<div class="num ${opts.live ? 'live' : ''}">${i}</div>` : ''}
     <img src="${thumb(s.videoId)}" alt="" loading="lazy">
     <div class="meta">
       <div class="title">${esc(s.title)}</div>
       <div class="sub">${s.byName ? `<span class="badge ${me ? 'me' : ''}">${esc(me ? 'ฉัน' : s.byName)}</span> ` : ''}${esc(s.channel || '')}${s.duration ? ' · ' + esc(s.duration) : ''}</div>
     </div>
-    ${opts.actions || ''}
+    ${opts.actions ? `<div class="actions">${opts.actions}</div>` : ''}
   </div>`;
 }

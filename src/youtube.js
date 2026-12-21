@@ -76,9 +76,10 @@ const KARAOKE_RE = /karaoke|คาราโอเกะ|คาราโอเก
 const isKaraoke = (v) => KARAOKE_RE.test(v.title);
 
 // ค้นหาเฉพาะเพลงคาราโอเกะ: เติมคำว่า karaoke ให้อัตโนมัติ แล้วกรองเอาเฉพาะคลิปที่ชื่อบอกว่าเป็นคาราโอเกะ
-async function searchKaraoke(q) {
+async function searchKaraoke(q, karaokeOnly = true) {
   const id = parseVideoId(q);
   if (id) return [await videoFromLink(id)];
+  if (!karaokeOnly) return search(q); // ค้นหาทั่วไป เช่น MV ที่มีเสียงร้อง
   const query = KARAOKE_RE.test(q) ? q : q + ' คาราโอเกะ karaoke';
   const items = await search(query);
   return items.filter(isKaraoke);

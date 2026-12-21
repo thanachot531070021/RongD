@@ -2,37 +2,58 @@
 <html lang="th"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ร้องคิว (RongQ) - คาราโอเกะออนไลน์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<style>
+.hero{padding:28px 0 26px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.hero h1{font-size:clamp(2rem,6vw,3.1rem);font-weight:700;letter-spacing:-.02em;margin:18px 0 10px;line-height:1.15}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{max-width:34em;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+.steps{display:flex;gap:18px;margin-top:22px;flex-wrap:wrap;font-size:.88rem}
+.steps span{color:var(--muted)} .steps b{font-family:var(--mono);color:var(--accent);margin-right:6px;font-weight:500}
+.mine{display:flex;gap:10px;align-items:center;padding:12px 0}
+.mine+.mine{border-top:1px solid var(--line)}
+</style>
 </head><body>
 <div class="wrap">
-  <div class="logo">🎤 ร้องคิว <span style="font-size:1rem">RongQ</span></div>
-  <p class="muted">สร้างห้องร้องเพลง เปิดจอเล่นเพลงบนทีวีหรือคอม แล้วแชร์ PIN ให้เพื่อนใช้มือถือเลือกเพลงเข้าคิว</p>
+  <header class="hero">
+    <div class="logo">ร้องคิว <span class="tag">RONGQ</span></div>
+    <h1>เปิดห้อง แชร์ PIN<br>แล้ว<em>ต่อคิว</em>ร้องกันยาว ๆ</h1>
+    <p class="muted">จอใหญ่เล่นเพลง มือถือทุกเครื่องเป็นรีโมท ทุกคนได้ร้องผลัดกันคนละเพลง ไม่ต้องแย่งไมค์</p>
+    <div class="steps"><span><b>01</b>สร้างห้อง</span><span><b>02</b>เปิดจอเล่นเพลง</span><span><b>03</b>เพื่อนใส่ PIN แล้วจองเพลง</span></div>
+  </header>
 
-  <div class="card" style="margin-top:18px">
-    <h3>เข้าห้องด้วย PIN</h3>
-    <form id="joinForm" class="row">
-      <input type="text" id="joinKey" placeholder="PIN 6 หลัก" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off" class="key">
-      <button class="btn">เข้าห้อง</button>
+  <div class="grid">
+  <div class="card">
+    <h3>มี PIN แล้ว</h3>
+    <p class="muted" style="font-size:.88rem;margin:-4px 0 12px">ใส่ PIN ที่ขึ้นบนจอ เพื่อเข้าไปจองเพลง</p>
+    <form id="joinForm">
+      <input type="text" id="joinKey" placeholder="000000" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off" class="key">
+      <button class="btn ghost" style="width:100%;margin-top:10px">เข้าห้อง</button>
     </form>
   </div>
 
-  <div class="card" style="margin-top:14px">
+  <div class="card">
     <h3>สร้างห้องใหม่</h3>
     <form id="createForm">
       <input type="text" id="roomName" placeholder="ชื่อห้อง เช่น ปาร์ตี้ริมโขง" maxlength="40">
       <div class="row" style="margin-top:10px">
-        <input type="text" id="roomPin" placeholder="ตั้ง PIN 6 หลัก" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off" class="key" required>
-        <button type="button" class="btn ghost" id="randPin" title="สุ่ม PIN">🎲</button>
-        <button class="btn purple">สร้างห้อง</button>
+        <input type="text" id="roomPin" placeholder="PIN 6 หลัก" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off" class="key" required>
+        <button type="button" class="btn ghost" id="randPin">สุ่ม</button>
       </div>
-      <div class="muted" style="font-size:.8rem;margin-top:6px">เพื่อนจะใช้ PIN นี้เข้าห้อง เปลี่ยนทีหลังได้</div>
+      <button class="btn" style="width:100%;margin-top:10px">สร้างห้อง</button>
+      <div class="muted" style="font-size:.8rem;margin-top:8px">เพื่อนใช้ PIN นี้เข้าห้อง เปลี่ยนทีหลังได้</div>
     </form>
   </div>
-
-  <div class="card" style="margin-top:14px" id="myRoomsCard">
-    <h3>ห้องของฉัน</h3>
-    <div id="myRooms"></div>
   </div>
+
+  <section style="margin-top:34px" id="myRoomsCard">
+    <div class="label" style="margin-bottom:6px">ห้องของฉัน</div>
+    <div id="myRooms"></div>
+  </section>
 </div>
 <script src="/common.js"></script>
 <script>
@@ -56,13 +77,13 @@ $('#randPin').onclick = () => { $('#roomPin').value = String(crypto.getRandomVal
 document.querySelectorAll('.key').forEach(i => i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); });
 function renderMine() {
   const rooms = Object.values(hostRooms());
-  if (!rooms.length) { $('#myRooms').innerHTML = '<div class="empty">ยังไม่มีห้อง สร้างห้องแรกได้เลย</div>'; return; }
+  if (!rooms.length) { $('#myRooms').innerHTML = '<div class="empty" style="padding:8px 0">ยังไม่มีห้องที่สร้างจากเครื่องนี้</div>'; return; }
   $('#myRooms').innerHTML = rooms.map(r => `
-    <div class="song">
-      <div class="meta"><div class="title">${esc(r.name)}</div><div class="sub">PIN <span class="key">${esc(r.pin)}</span></div></div>
-      <a class="btn small purple" href="/tv.html?room=${esc(r.id)}">📺 จอเล่นเพลง</a>
-      <a class="btn small ghost" href="/room.html?room=${esc(r.id)}">📱 รีโมท</a>
-      <button class="btn small ghost" data-forget="${esc(r.id)}">✕</button>
+    <div class="mine">
+      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(r.name)}</div><div class="muted" style="font-size:.82rem">PIN <span class="key" style="color:var(--text)">${esc(r.pin)}</span></div></div>
+      <a class="btn small" href="/tv.html?room=${esc(r.id)}">เปิดจอ</a>
+      <a class="btn small ghost" href="/room.html?room=${esc(r.id)}">รีโมท</a>
+      <button class="btn small ghost icon" title="ลบออกจากรายการ" data-forget="${esc(r.id)}">×</button>
     </div>`).join('');
 }
 $('#myRooms').onclick = (e) => {

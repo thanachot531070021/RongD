@@ -2,26 +2,31 @@
 <html lang="th"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>จองเพลง - ร้องคิว (RongQ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
-.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 4px}
-.npcard{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,#3a1d5c,#1b1533);border-radius:16px;padding:10px}
-.npcard img{width:80px;height:45px;border-radius:8px;object-fit:cover}
-.overlay{position:fixed;inset:0;background:#0f0b1ef2;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
-.added{background:var(--ok)!important;color:#002}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 0}
+.npcard{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-left:3px solid var(--live);background:var(--panel);border-radius:6px;padding:10px 12px}
+.npcard img{width:72px;height:40px;border-radius:3px;object-fit:cover}
+.npcard .t{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overlay{position:fixed;inset:0;background:#121110f5;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.added{background:transparent!important;border-color:var(--line)!important;color:var(--muted)!important}
+.turn{border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:10px 14px;margin:4px 0 8px;font-weight:600}
+#who{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 </style>
 </head><body>
 <div class="wrap" style="padding-top:0">
   <div class="top">
     <div class="row" style="justify-content:space-between">
-      <div><div class="logo" style="font-size:1.3rem" id="roomName">🎤 ...</div>
-        <div class="muted" style="font-size:.8rem"><span id="who"></span> · ในห้อง <span id="mCount">0</span> คน</div></div>
-      <a href="/" class="muted" style="font-size:.85rem">ออก</a>
+      <div style="min-width:0"><div style="font-weight:700;font-size:1.2rem;line-height:1.2" id="roomName">...</div>
+        <div class="muted" style="font-size:.8rem;margin-top:2px"><span id="who"></span> · ในห้อง <span id="mCount">0</span> คน</div></div>
+      <a href="/" class="btn small ghost">ออก</a>
     </div>
     <div class="npcard" id="npcard" style="margin-top:10px"></div>
     <div class="tabs">
-      <button data-tab="search" class="on">🔍 ค้นหาเพลง</button>
-      <button data-tab="queue">📋 คิว (<span id="qCount">0</span>)</button>
+      <button data-tab="search" class="on">ค้นหาเพลง</button>
+      <button data-tab="queue">คิว <span id="qCount" style="font-family:var(--mono);font-weight:500">0</span></button>
     </div>
   </div>
 
@@ -30,7 +35,10 @@
       <input type="text" id="q" placeholder="ชื่อเพลง / ศิลปิน หรือวางลิงก์ YouTube" autocomplete="off" enterkeyhint="search">
       <button class="btn">ค้นหา</button>
     </form>
-    <div class="muted" style="font-size:.8rem;margin:6px 4px">แสดงเฉพาะคลิปคาราโอเกะ · <span id="limitInfo"></span></div>
+    <div class="row" style="justify-content:space-between;margin:10px 0 4px;font-size:.85rem">
+      <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="karaokeOnly" checked> เฉพาะคาราโอเกะ</label>
+      <span class="muted" id="limitInfo"></span>
+    </div>
     <div id="results"><div class="empty">พิมพ์ชื่อเพลงที่อยากร้อง แล้วกดจองเข้าคิวได้เลย</div></div>
   </section>
 
@@ -41,8 +49,8 @@
 
 <div class="overlay hidden" id="nameBox">
   <form class="card" style="width:100%;max-width:380px" id="nameForm">
-    <h3 id="nameTitle">เข้าห้อง</h3>
-    <p class="muted">ใส่ชื่อเล่น เพื่อให้คนอื่นรู้ว่าใครจองเพลง</p>
+    <h3 id="nameTitle">ชื่อเล่นของคุณ</h3>
+    <p class="muted" style="font-size:.9rem;margin-top:-4px">จะขึ้นบนจอตอนถึงคิวคุณร้อง</p>
     <input type="text" id="nameInput" maxlength="30" placeholder="ชื่อเล่นของคุณ" required>
     <button class="btn" style="width:100%;margin-top:12px">เข้าห้อง</button>
   </form>
@@ -95,8 +103,8 @@ function join() {
 
 function render(s) {
   state = s;
-  $('#roomName').textContent = '🎤 ' + s.name;
-  $('#who').textContent = (isHost ? '👑 ' : '') + myName() + ' ✎';
+  $('#roomName').textContent = s.name;
+  $('#who').textContent = myName() + (isHost ? ' (หัวหน้าห้อง)' : '');
   $('#mCount').textContent = s.members.length;
   $('#qCount').textContent = s.queue.length;
   const mine = s.queue.filter(q => q.byId === userId()).length;
@@ -105,9 +113,9 @@ function render(s) {
   const canCtrl = np && (isHost || np.byId === userId());
   const canSkip = np && (canCtrl || s.settings.guestsCanSkip);
   $('#npcard').innerHTML = np
-    ? `<img src="${thumb(np.videoId)}" alt=""><div style="flex:1;min-width:0"><div class="muted" style="font-size:.75rem">กำลังร้อง: ${esc(np.byId === userId() ? 'คุณ 🎉' : np.byName)}</div><div class="title" style="font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(np.title)}</div></div>
-       ${canCtrl ? '<button class="btn small ghost" data-ctrl="pause">⏯</button><button class="btn small ghost" data-ctrl="restart">⏮</button>' : ''}${canSkip ? '<button class="btn small" data-ctrl="skip">⏭</button>' : ''}`
-    : `<div class="muted" style="padding:8px">ยังไม่มีเพลงเล่นอยู่ จองเพลงแรกได้เลย</div>`;
+    ? `<img src="${thumb(np.videoId)}" alt=""><div style="flex:1;min-width:0"><div class="muted" style="font-size:.75rem"><span class="live-dot"></span>${np.byId === userId() ? 'ตาคุณร้องแล้ว' : 'กำลังร้อง · ' + esc(np.byName)}</div><div class="t">${esc(np.title)}</div></div>
+       <div class="actions">${canCtrl ? '<button class="btn ghost small" data-ctrl="pause">หยุด</button><button class="btn ghost small" data-ctrl="restart">ใหม่</button>' : ''}${canSkip ? '<button class="btn small" data-ctrl="skip">ข้าม</button>' : ''}</div>`
+    : `<div class="muted" style="font-size:.9rem">ยังไม่มีเพลงเล่นอยู่ จองเพลงแรกได้เลย</div>`;
   renderQueue();
   renderResults();
 }
@@ -116,11 +124,11 @@ function renderQueue() {
   const s = state;
   const myIdx = s.queue.findIndex(q => q.byId === userId());
   $('#queue').innerHTML = s.queue.length
-    ? (myIdx >= 0 ? `<div class="card" style="padding:10px 14px;margin-bottom:8px">อีก <b>${myIdx}</b> เพลงจะถึงคิวของคุณ</div>` : '') +
+    ? (myIdx >= 0 ? `<div class="turn">${myIdx === 0 ? 'เพลงถัดไปเป็นของคุณ เตรียมไมค์ได้เลย' : `อีก ${myIdx} เพลงถึงตาคุณ`}</div>` : '') +
       (s.settings.fairQueue ? '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">คิวจัดให้ผลัดกันร้องคนละเพลงอัตโนมัติ</div>' : '') +
-      s.queue.map((q, i) => songHtml(q, i + 1, {
+      s.queue.map((q, i) => songHtml(q, String(i + 1).padStart(2, '0'), {
         actions: (q.byId === userId() || isHost)
-          ? `<div style="display:flex;flex-direction:column;gap:4px">${isHost && i > 0 ? `<button class="btn small ghost" data-pin="${esc(q.id)}">⤒</button>` : ''}<button class="btn small ghost" data-del="${esc(q.id)}">✕</button></div>` : ''
+          ? `${isHost && i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>` : ''
       })).join('')
     : '<div class="empty">ยังไม่มีเพลงในคิว</div>';
 }
@@ -131,7 +139,7 @@ function renderResults() {
   $('#results').innerHTML = results.map((v, i) => songHtml(v, null, {
     actions: inQueue.has(v.videoId)
       ? '<button class="btn small added" disabled>ในคิวแล้ว</button>'
-      : `<button class="btn small" data-add="${i}">+ จอง</button>`
+      : `<button class="btn small" data-add="${i}">จอง</button>`
   })).join('');
 }
 
@@ -141,15 +149,23 @@ $('#searchForm').onsubmit = async (e) => {
   $('#q').blur();
   $('#results').innerHTML = '<div class="spinner"></div>';
   try {
-    const r = await fetch(`/api/search?pin=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`);
+    const ko = $('#karaokeOnly').checked;
+    const r = await fetch(`/api/search?pin=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&karaoke=${ko ? 1 : 0}`);
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     results = j.items;
-    if (!results.length) { $('#results').innerHTML = '<div class="empty">ไม่พบคลิปคาราโอเกะของเพลงนี้ ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน</div>'; return; }
+    if (!results.length) { $('#results').innerHTML = (ko ? '<div class="empty">ไม่พบคลิปคาราโอเกะของเพลงนี้ ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน หรือเอาติ๊ก "เฉพาะคาราโอเกะ" ออกเพื่อหา MV</div>' : '<div class="empty">ไม่พบเพลงนี้ ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน</div>'); return; }
     renderResults();
   } catch (err) {
     $('#results').innerHTML = `<div class="empty">${esc(err.message || 'ค้นหาไม่สำเร็จ')}</div>`;
   }
+};
+
+// จำว่าติ๊ก "เฉพาะคาราโอเกะ" ไว้หรือไม่ และค้นหาใหม่ทันทีเมื่อเปลี่ยน
+$('#karaokeOnly').checked = localStorage.getItem('k_karaoke') !== '0';
+$('#karaokeOnly').onchange = (e) => {
+  localStorage.setItem('k_karaoke', e.target.checked ? '1' : '0');
+  if ($('#q').value.trim()) $('#searchForm').requestSubmit();
 };
 
 $('#results').onclick = (e) => {
@@ -157,8 +173,8 @@ $('#results').onclick = (e) => {
   const v = results[+b.dataset.add];
   b.disabled = true; b.textContent = '...';
   socket.emit('add', v, (r) => {
-    if (!r.ok) { toast(r.error); b.disabled = false; b.textContent = '+ จอง'; return; }
-    toast(r.position ? `จองแล้ว! คิวที่ ${r.position}` : 'กำลังเล่นเพลงของคุณ 🎤');
+    if (!r.ok) { toast(r.error); b.disabled = false; b.textContent = 'จอง'; return; }
+    toast(r.position ? `จองแล้ว อยู่คิวที่ ${r.position}` : 'ถึงตาคุณร้องแล้ว');
   });
 };
 $('#queue').onclick = (e) => {

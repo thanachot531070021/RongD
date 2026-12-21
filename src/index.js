@@ -58,7 +58,8 @@ export default {
       if (!roomId || roomId === 'LIMIT') return json({ error: 'PIN ห้องไม่ถูกต้อง' }, 403);
       if (!q) return json({ items: [] });
       try {
-        return json({ items: await searchKaraoke(q) });
+        const karaokeOnly = url.searchParams.get('karaoke') !== '0';
+        return json({ items: await searchKaraoke(q, karaokeOnly) });
       } catch (e) {
         console.error('search error', e.message);
         return json({ error: 'ค้นหาจาก YouTube ไม่สำเร็จ ลองใหม่อีกครั้ง' }, 502);
