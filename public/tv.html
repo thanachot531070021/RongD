@@ -8,6 +8,13 @@
 <style>
 body{overflow:hidden}
 .tv{display:grid;grid-template-columns:1fr 380px;height:100vh}
+/* โหมดจอใหญ่: ซ่อนแถบด้านขวา ให้วิดีโอเต็มหน้าต่าง (สั่งจากรีโมทได้) */
+body.big .tv{grid-template-columns:1fr}
+body.big .side{display:none}
+.pinchip{position:absolute;top:16px;right:16px;z-index:3;background:#000b;border:1px solid var(--line);padding:6px 12px;border-radius:6px;font-size:.85rem;display:none}
+.pinchip b{font-family:var(--mono);color:var(--accent);letter-spacing:.12em;margin-left:6px}
+body.big .pinchip.on{display:block}
+.start label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer}
 .stage{position:relative;background:#000}
 #player,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
 .stage{overflow:hidden}
@@ -49,8 +56,10 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
       <div class="qr"><img id="idleQr" alt="QR เข้าห้อง"></div>
     </div>
     <div class="np off" id="np"></div>
+    <div class="pinchip" id="pinchip">PIN<b id="chipKey"></b></div>
     <div class="start" id="start">
       <button class="btn" id="startBtn">เริ่มเล่นเพลง</button>
+      <label><input type="checkbox" id="startFs" checked> เปิดแบบเต็มจอ (สลับจอใหญ่จากมือถือได้ทีหลัง)</label>
       <div class="muted" style="font-size:.85rem">เบราว์เซอร์ต้องให้กดหนึ่งครั้งก่อน ถึงจะเล่นเสียงได้</div>
     </div>
   </div>
@@ -101,7 +110,7 @@ const socket = connectRoom({ room: roomId });
 
 function setKey(k) {
   key = k; saveHostRoom({ id: roomId, pin: k });
-  $('#key').textContent = k; $('#idleKey').textContent = k;
+  $('#key').textContent = k; $('#idleKey').textContent = k; $('#chipKey').textContent = k;
   const qr = '/api/qr?text=' + encodeURIComponent(joinUrl(k));
   $('#qr').src = qr; $('#idleQr').src = qr;
 }
@@ -125,6 +134,18 @@ socket.on('control', (a) => {
   if (a === 'play') player.playVideo();
   if (a === 'restart') { player.seekTo(0); player.playVideo(); }
 });
+socket.on('control', (a) => { if (a === 'bigscreen') setBig(!document.body.classList.contains('big')); });
+
+function setBig(on) {
+  document.body.classList.toggle('big', on);
+  localStorage.setItem('k_big', on ? '1' : '0');
+  toast(on ? 'โหมดจอใหญ่' : 'แสดงคิวเพลงด้านข้าง', 'info');
+}
+document.body.classList.toggle('big', localStorage.getItem('k_big') === '1');
+function goFullscreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
 socket.on('roomDeleted', () => { forgetHostRoom(roomId); location.href = '/'; });
 
 function render(s) {
@@ -144,6 +165,7 @@ function render(s) {
 function syncPlayer() {
   const np = state && state.nowPlaying;
   $('#idle').classList.toggle('hidden', !!np);
+  $('#pinchip').classList.toggle('on', !!np);
   if (!np) { currentSongId = null; if (playerReady) player.stopVideo(); $('#np').classList.add('off'); return; }
   if (!playerReady || !started || np.id === currentSongId) return;
   currentSongId = np.id;
@@ -174,13 +196,16 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
-$('#startBtn').onclick = () => { started = true; $('#start').remove(); syncPlayer(); };
+$('#startBtn').onclick = () => {
+  if ($('#startFs').checked) { goFullscreen(); document.body.classList.add('big'); localStorage.setItem('k_big', '1'); }
+  started = true; $('#start').remove(); syncPlayer();
+};
 $('#skipBtn').onclick = () => socket.emit('skip');
 $('#pauseBtn').onclick = () => socket.emit('control', 'pause');
 $('#restartBtn').onclick = () => socket.emit('control', 'restart');
 $('#fsBtn').onclick = () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else $('#stage').requestFullscreen?.();
+  if (document.fullscreenElement) { document.exitFullscreen(); setBig(false); }
+  else { goFullscreen(); setBig(true); }
 };
 $('#copyBtn').onclick = async () => {
   try { await navigator.clipboard.writeText(joinUrl(key)); toast('คัดลอกลิงก์เข้าห้องแล้ว', 'ok'); }

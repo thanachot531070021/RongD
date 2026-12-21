@@ -24,6 +24,10 @@
       <a href="/" class="btn small ghost">ออก</a>
     </div>
     <div class="npcard" id="npcard" style="margin-top:10px"></div>
+    <div class="row hidden" id="hostbar" style="margin-top:8px;gap:6px">
+      <span class="label" style="flex:1">ควบคุมจอเล่นเพลง</span>
+      <button class="btn small ghost" data-tv="bigscreen">สลับจอใหญ่</button>
+    </div>
     <div class="tabs">
       <button data-tab="search" class="on">ค้นหาเพลง</button>
       <button data-tab="queue">คิว <span id="qCount" style="font-family:var(--mono);font-weight:500">0</span></button>
@@ -123,6 +127,7 @@ function render(s) {
   const np = s.nowPlaying;
   const canCtrl = np && (isHost || np.byId === userId());
   const canSkip = np && (canCtrl || s.settings.guestsCanSkip);
+  $('#hostbar').classList.toggle('hidden', !isHost);
   $('#npcard').innerHTML = np
     ? `<img src="${thumb(np.videoId)}" alt=""><div style="flex:1;min-width:0"><div class="muted" style="font-size:.75rem"><span class="live-dot"></span>${np.byId === userId() ? 'ตาคุณร้องแล้ว' : 'กำลังร้อง · ' + esc(np.byName)}</div><div class="t">${esc(np.title)}</div></div>
        <div class="actions">${canCtrl ? '<button class="btn ghost small" data-ctrl="pause">หยุด</button><button class="btn ghost small" data-ctrl="restart">ใหม่</button>' : ''}${canSkip ? '<button class="btn small" data-ctrl="skip">ข้าม</button>' : ''}</div>`
@@ -192,6 +197,11 @@ $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) socket.emit('remove', b.dataset.del);
   if (b.dataset.pin) socket.emit('pin', b.dataset.pin);
+};
+$('#hostbar').onclick = (e) => {
+  const b = e.target.closest('[data-tv]'); if (!b) return;
+  socket.emit('control', b.dataset.tv);
+  if (b.dataset.tv === 'bigscreen') toast('สั่งสลับจอใหญ่แล้ว', 'ok');
 };
 $('#npcard').onclick = (e) => {
   const a = e.target.closest('[data-ctrl]'); if (!a) return;

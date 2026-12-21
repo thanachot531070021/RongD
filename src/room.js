@@ -127,7 +127,8 @@ export class Room extends DurableObject {
       case 'control': { // หยุด/เล่น/เริ่มใหม่ ส่งต่อไปที่จอทีวี
         const own = room.nowPlaying && room.nowPlaying.byId === me.userId;
         if (!canControl && !own) return;
-        if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d });
+        if (d === 'bigscreen' && !canControl) return; // สลับจอใหญ่ได้เฉพาะหัวหน้าห้อง
+        if (['pause', 'play', 'restart', 'bigscreen'].includes(d)) this.sendAll({ t: 'control', d });
         return;
       }
       case 'settings': {
