@@ -61,6 +61,17 @@ function dialog(o = {}) {
       if (o.input.numeric) { inp.inputMode = 'numeric'; inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); }; }
     }
     if (o.content) back.querySelector('.dlg-btns').before(o.content);
+    if (inp) {
+      const valid = (v) => (o.input.pattern ? o.input.pattern.test(v) : v.length > 0);
+      const upd = () => {
+        const ok = valid(inp.value.trim());
+        if (ok && okBtn.classList.contains('wait')) { okBtn.classList.add('pop'); setTimeout(() => okBtn.classList.remove('pop'), 300); }
+        okBtn.classList.toggle('wait', !ok);
+        inp.classList.toggle('ok', ok && !!o.input.pattern);
+        if (ok) { inp.classList.remove('bad'); const er = back.querySelector('.dlg-err'); if (er) er.textContent = ''; }
+      };
+      inp.addEventListener('input', upd); upd();
+    }
     const cp = back.querySelector('.dlg-copytext');
     if (cp) cp.value = o.copy;
     document.body.appendChild(back);
@@ -239,3 +250,53 @@ function enableQueueDrag(box, onMove) {
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);
 }
+
+// ---------- โหมดมืด/สว่าง (จอเล่นเพลงมืดเสมอ) ----------
+const THEME_ICONS = {
+  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+};
+function setupThemeButton(btn) {
+  if (!btn) return;
+  const paint = () => {
+    const t = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    btn.innerHTML = THEME_ICONS[t];
+    btn.title = btn.ariaLabel = t === 'light' ? 'เปลี่ยนเป็นโหมดมืด' : 'เปลี่ยนเป็นโหมดสว่าง';
+  };
+  btn.onclick = () => {
+    const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('k_theme', t); } catch {}
+    paint();
+  };
+  paint();
+}
+
+// ---------- สถานะพร้อม ----------
+// ปุ่มส่งของฟอร์มเป็นสีหม่นจนกว่า test() จะผ่าน แล้วเด้งเป็นสีเหลือง
+function readyForm(form, test, btn) {
+  if (!form) return () => {};
+  btn = btn || form.querySelector('button:not([type=button])');
+  btn.classList.remove('ghost');
+  const upd = () => {
+    const ok = !!test();
+    if (ok && btn.classList.contains('wait')) { btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 300); }
+    btn.classList.toggle('wait', !ok);
+  };
+  form.addEventListener('input', upd); form.addEventListener('change', upd);
+  upd();
+  return upd;
+}
+// ขอบช่องเป็นสีเขียวเมื่อค่าถูกต้อง
+function markInput(inp, test) {
+  if (!inp) return;
+  const upd = () => inp.classList.toggle('ok', !!test(inp.value.trim()));
+  inp.addEventListener('input', upd); upd();
+}
+// ปุ่มเปลี่ยนเป็นสีเขียวพร้อมข้อความชั่วคราว เช่น "คัดลอกแล้ว"
+function flashDone(btn, text, ms = 1800) {
+  if (!btn || btn._t) return;
+  const old = btn.innerHTML; btn.textContent = text; btn.classList.add('done');
+  btn._t = setTimeout(() => { btn.innerHTML = old; btn.classList.remove('done'); btn._t = null; }, ms);
+}
+const isPin = (v) => /^\d{6}$/.test(v);

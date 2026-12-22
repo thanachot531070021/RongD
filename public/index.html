@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="th"><head>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("k_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ร้องคิว (RongQ) - คาราโอเกะออนไลน์</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -8,19 +9,19 @@
 <style>
 .hero{padding:28px 0 26px;border-bottom:1px solid var(--line);margin-bottom:26px}
 .hero h1{font-size:clamp(2rem,6vw,3.1rem);font-weight:700;letter-spacing:-.02em;margin:18px 0 10px;line-height:1.15}
-.hero h1 em{font-style:normal;color:var(--accent)}
+.hero h1 em{font-style:normal;color:var(--accent-text)}
 .hero p{max-width:34em;margin:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:640px){.grid{grid-template-columns:1fr}}
 .steps{display:flex;gap:18px;margin-top:22px;flex-wrap:wrap;font-size:.88rem}
-.steps span{color:var(--muted)} .steps b{font-family:var(--mono);color:var(--accent);margin-right:6px;font-weight:500}
+.steps span{color:var(--muted)} .steps b{font-family:var(--mono);color:var(--accent-text);margin-right:6px;font-weight:500}
 .mine{display:flex;gap:10px;align-items:center;padding:12px 0}
 .mine+.mine{border-top:1px solid var(--line)}
 </style>
 </head><body>
 <div class="wrap">
   <header class="hero">
-    <div class="logo">ร้องคิว <span class="tag">RONGQ</span></div>
+    <div class="row" style="justify-content:space-between"><div class="logo">ร้องคิว <span class="tag">RONGQ</span></div><button class="themebtn" id="themeBtn"></button></div>
     <h1>เปิดห้อง แชร์ PIN<br>แล้ว<em>ต่อคิว</em>ร้องกันยาว ๆ</h1>
     <p class="muted">จอใหญ่เล่นเพลง มือถือทุกเครื่องเป็นรีโมท ทุกคนได้ร้องผลัดกันคนละเพลง ไม่ต้องแย่งไมค์</p>
     <div class="steps"><span><b>01</b>สร้างห้อง</span><span><b>02</b>เปิดจอเล่นเพลง</span><span><b>03</b>เพื่อนใส่ PIN แล้วจองเพลง</span></div>
@@ -79,7 +80,7 @@ $('#createForm').onsubmit = async (e) => {
   saveHostRoom(room);
   location.href = '/tv.html?room=' + room.id;
 };
-$('#randPin').onclick = () => { $('#roomPin').value = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'); };
+$('#randPin').onclick = () => { $('#roomPin').value = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'); $('#roomPin').dispatchEvent(new Event('input', { bubbles: true })); };
 document.querySelectorAll('.key').forEach(i => i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); });
 function renderMine() {
   const rooms = Object.values(hostRooms());
@@ -101,5 +102,9 @@ renderMine();
 renderSponsor($('#sponsor'), 'home');
 fetch('/api/info').then(r => r.json()).then(j => { if (j.tips) $('#tipBtn').classList.remove('hidden'); }).catch(() => {});
 $('#tipBtn').onclick = tipDialog;
+setupThemeButton($('#themeBtn'));
+// ปุ่มสว่างเมื่อกรอก PIN ครบ 6 หลัก
+markInput($('#joinKey'), isPin); readyForm($('#joinForm'), () => isPin($('#joinKey').value.trim()));
+markInput($('#roomPin'), isPin); readyForm($('#createForm'), () => isPin($('#roomPin').value.trim()));
 </script>
 </body></html>

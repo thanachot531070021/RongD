@@ -2,8 +2,17 @@
 :root{
   --bg:#121110;--panel:#1a1917;--panel2:#22201d;--line:#2f2d29;
   --text:#efe9df;--muted:#958d81;--accent:#f5c518;--accent-ink:#1a1500;--live:#ff5a3c;--ok:#3ccf7a;
+  --accent-text:#f5c518;--field:#0d0c0b;--placeholder:#6b645b;--danger:#ff8b78;--soft:#d8d1c6;--shadow:#000a;--scrim:#0a0908cc;
+  color-scheme:dark;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --sans:"Anuphan","IBM Plex Sans Thai",system-ui,sans-serif;
+}
+/* โหมดสว่าง: กระดาษครีม หมึกน้ำตาลเข้ม ป้ายไฟเหลืองยังอยู่ที่ปุ่ม */
+:root[data-theme=light]{
+  --bg:#f5f1ea;--panel:#fffdf8;--panel2:#ece6dc;--line:#d9d1c4;
+  --text:#1d1a16;--muted:#6f675c;--live:#d9432a;--ok:#1f9d55;
+  --accent-text:#8a6500;--field:#fffefb;--placeholder:#a49b8e;--danger:#c2412b;--soft:#3b362f;--shadow:#3b2f1a2e;--scrim:#2a241c66;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -19,12 +28,12 @@ button,input,select{font:inherit;color:inherit}
 .btn.ghost:hover,.btn.purple:hover{border-color:var(--muted);filter:none}
 .btn.small{padding:6px 10px;font-size:.85rem}
 .btn.icon{width:34px;height:34px;padding:0;font-family:var(--mono);font-size:.9rem}
-.btn.danger{color:#ff8b78}
+.btn.danger{color:var(--danger)}
 
 /* ช่องกรอก */
-input[type=text],input[type=number]{width:100%;padding:11px 13px;border-radius:6px;border:1px solid var(--line);background:#0d0c0b;color:var(--text);outline:none;transition:border-color .15s}
+input[type=text],input[type=number]{width:100%;padding:11px 13px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--text);outline:none;transition:border-color .15s}
 input:focus{border-color:var(--accent)}
-input::placeholder{color:#6b645b;letter-spacing:normal;font-family:var(--sans);font-size:1rem}
+input::placeholder{color:var(--placeholder);letter-spacing:normal;font-family:var(--sans);font-size:1rem}
 input.key{font-family:var(--mono);font-size:1.15rem;letter-spacing:.35em}
 
 /* โครง */
@@ -38,7 +47,7 @@ h3{font-size:1.05rem}
 
 /* โลโก้ */
 .logo{display:inline-flex;align-items:baseline;gap:8px;font-weight:700;font-size:1.5rem;letter-spacing:-.01em}
-.logo .tag{font-family:var(--mono);font-size:.62rem;font-weight:500;letter-spacing:.18em;padding:2px 6px;border:1px solid var(--accent);color:var(--accent);border-radius:3px;transform:translateY(-3px)}
+.logo .tag{font-family:var(--mono);font-size:.62rem;font-weight:500;letter-spacing:.18em;padding:2px 6px;border:1px solid var(--accent);color:var(--accent-text);border-radius:3px;transform:translateY(-3px)}
 .key{font-family:var(--mono);letter-spacing:.2em;font-weight:600}
 
 /* รายการเพลง */
@@ -62,7 +71,7 @@ h3{font-size:1.05rem}
 /* อื่น ๆ */
 /* แจ้งเตือน */
 .toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:200;width:min(420px,calc(100vw - 24px));pointer-events:none}
-.toast{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--muted);color:var(--text);padding:11px 14px;border-radius:6px;box-shadow:0 12px 30px #0008;font-size:.93rem;pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .22s,transform .22s}
+.toast{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--muted);color:var(--text);padding:11px 14px;border-radius:6px;box-shadow:0 12px 30px var(--shadow);font-size:.93rem;pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .22s,transform .22s}
 .toast.show{opacity:1;transform:none}
 .toast .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:.78rem;font-weight:600;background:var(--line);color:var(--text)}
 .toast.ok{border-left-color:var(--ok)} .toast.ok .ic{background:var(--ok);color:#06210f}
@@ -70,15 +79,15 @@ h3{font-size:1.05rem}
 .toast.info{border-left-color:var(--accent)} .toast.info .ic{background:var(--accent);color:var(--accent-ink)}
 
 /* กล่องโต้ตอบ */
-.dlg-back{position:fixed;inset:0;z-index:150;background:#0a0908cc;display:grid;place-items:center;padding:18px;opacity:0;transition:opacity .18s}
+.dlg-back{position:fixed;inset:0;z-index:150;background:var(--scrim);display:grid;place-items:center;padding:18px;opacity:0;transition:opacity .18s}
 .dlg-back.show{opacity:1}
-.dlg{width:min(400px,100%);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;padding:22px;box-shadow:0 24px 60px #000a;transform:translateY(8px) scale(.98);transition:transform .18s}
+.dlg{width:min(400px,100%);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;padding:22px;box-shadow:0 24px 60px var(--shadow);transform:translateY(8px) scale(.98);transition:transform .18s}
 .dlg-back.show .dlg{transform:none}
 .dlg-title{font-size:1.15rem;margin:0 0 6px}
 .dlg-msg{margin:0 0 16px;font-size:.93rem;line-height:1.55}
 .dlg-input{margin-top:2px}
 .dlg-input.bad{border-color:var(--live)}
-.dlg-err{color:#ff8b78;font-size:.82rem;min-height:1.2em;margin:6px 0 4px}
+.dlg-err{color:var(--danger);font-size:.82rem;min-height:1.2em;margin:6px 0 4px}
 .dlg-copy input{font-family:var(--mono);font-size:.85rem;margin-bottom:14px}
 .dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .dlg-btns .btn{min-width:96px}
@@ -100,14 +109,14 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .sp-meta b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-meta small{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-label{font-size:.68rem;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;align-self:flex-start;margin-bottom:2px}
-.sp-go{font-size:.8rem;color:var(--accent);font-weight:600}
+.sp-go{font-size:.8rem;color:var(--accent-text);font-weight:600}
 /* QR จ่ายเงิน / เลี้ยงกาแฟ */
 .payqr{background:#fff;border-radius:6px;padding:10px;width:220px;margin:4px auto 10px}
 .payqr img{display:block;width:100%;min-height:200px}
-.payamt{text-align:center;font-family:var(--mono);font-size:1.8rem;color:var(--accent);font-weight:600}
+.payamt{text-align:center;font-family:var(--mono);font-size:1.8rem;color:var(--accent-text);font-weight:600}
 .tip-amts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
-.tip-amts .on{border-color:var(--accent);color:var(--accent)}
-.tiplink{color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer;background:none;border:0;padding:0;font-size:inherit}
+.tip-amts .on{border-color:var(--accent);color:var(--accent-text)}
+.tiplink{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;background:none;border:0;padding:0;font-size:inherit}
 
 /* ลากเลื่อนคิว */
 .song .drag{flex:none;width:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:3px;cursor:grab;touch-action:none;padding:0 2px;margin-right:-4px}
@@ -115,4 +124,17 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .song .drag:hover span{opacity:1;background:var(--text)}
 .sorting{user-select:none;-webkit-user-select:none}
 .sorting .song{transition:transform .15s}
-.sorting .song.dragging{transition:none;position:relative;z-index:5;background:var(--panel2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:grabbing}
+.sorting .song.dragging{transition:none;position:relative;z-index:5;background:var(--panel2);border-radius:6px;box-shadow:0 8px 24px var(--shadow);cursor:grabbing}
+
+/* ปุ่มสลับโหมดมืด/สว่าง */
+.themebtn{width:36px;height:36px;padding:0;display:inline-grid;place-items:center;border-radius:6px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text)}
+.themebtn:hover{border-color:var(--muted)}
+.themebtn svg{width:18px;height:18px}
+
+/* สถานะพร้อม: ปุ่มหม่นจนกว่าจะกรอกครบ แล้วสว่างเป็นเหลือง / ช่องที่ถูกต้องขอบเขียว / ทำเสร็จแล้วเป็นสีเขียว */
+.btn.wait{background:var(--panel2);border-color:var(--line);color:var(--muted);filter:none;cursor:default}
+.btn.wait:hover{filter:none}
+.btn.pop{animation:pop .28s ease-out}
+@keyframes pop{40%{transform:scale(1.04)}}
+input.ok,input.ok:focus{border-color:var(--ok)}
+.btn.done{background:var(--ok)!important;border-color:var(--ok)!important;color:#06210f!important}

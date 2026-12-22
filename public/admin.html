@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="th"><head>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("k_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>หลังบ้าน - ร้องคิว (RongQ)</title>
@@ -10,14 +11,14 @@
 table{width:100%;border-collapse:collapse;font-size:.9rem}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--muted);font-weight:500;font-size:.8rem}
-td.amt{font-family:var(--mono);color:var(--accent);font-size:1.05rem}
+td.amt{font-family:var(--mono);color:var(--accent-text);font-size:1.05rem}
 .wrap{max-width:980px}
 </style>
 </head><body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between">
     <div class="logo">ร้องคิว <span class="tag">ADMIN</span></div>
-    <button class="btn small ghost" id="logout">ออกจากระบบ</button>
+    <div class="row" style="gap:6px;flex:none"><button class="themebtn" id="themeBtn"></button><button class="btn small ghost" id="logout">ออกจากระบบ</button></div>
   </div>
   <p class="muted" style="margin-top:10px">ตรวจยอดเงินที่เข้าบัญชีพร้อมเพย์ ให้ตรงกับยอดในรายการ (รวมเศษสตางค์) แล้วกดยืนยัน ห้องจะได้ Party Pass ทันที</p>
 
@@ -89,11 +90,11 @@ async function loadSponsors() {
       <input type="text" name="body" placeholder="ข้อความสั้น ๆ (ไม่ใส่ก็ได้)">
       <input type="text" name="image" placeholder="ลิงก์รูป https://... (ไม่ใส่ก็ได้)">
       <input type="text" name="label" placeholder="ป้าย เช่น ผู้สนับสนุน / ลิงก์แนะนำ">
-      <div class="row"><select name="placement" style="flex:1;padding:11px;border-radius:6px;background:#0d0c0b;border:1px solid var(--line)">
+      <div class="row"><select name="placement" style="flex:1;padding:11px;border-radius:6px;background:var(--field);border:1px solid var(--line)">
         <option value="all">มือถือ + หน้าแรก</option><option value="remote">เฉพาะมือถือในห้อง</option><option value="home">เฉพาะหน้าแรก</option></select>
         <input type="number" name="weight" min="1" max="10" value="1" title="น้ำหนัก (สุ่มขึ้นบ่อยแค่ไหน)" style="width:80px"></div>
-      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">เริ่ม</span><input type="date" name="startsAt" style="flex:1;padding:10px;border-radius:6px;background:#0d0c0b;border:1px solid var(--line)"></div>
-      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">สิ้นสุด</span><input type="date" name="endsAt" style="flex:1;padding:10px;border-radius:6px;background:#0d0c0b;border:1px solid var(--line)"></div>
+      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">เริ่ม</span><input type="date" name="startsAt" style="flex:1;padding:10px;border-radius:6px;background:var(--field);border:1px solid var(--line)"></div>
+      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">สิ้นสุด</span><input type="date" name="endsAt" style="flex:1;padding:10px;border-radius:6px;background:var(--field);border:1px solid var(--line)"></div>
       <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end"><button type="reset" class="btn ghost">ล้าง</button><button class="btn">บันทึก</button></div>
     </form>` + (sponsors.length ? `<table><tr><th>ชื่อ</th><th>ที่แสดง</th><th>เห็น</th><th>คลิก</th><th>สถานะ</th><th></th></tr>` + sponsors.map(s => `<tr>
       <td><b>${esc(s.title)}</b><br><span class="muted" style="font-size:.8rem">${esc(s.label)} · ${esc(s.url).slice(0, 50)}</span></td>
@@ -102,6 +103,8 @@ async function loadSponsors() {
       <td>${s.active ? '<span style="color:var(--ok)">เปิด</span>' : '<span class="muted">ปิด</span>'}</td>
       <td style="text-align:right;white-space:nowrap"><button class="btn small ghost" data-edit="${esc(s.id)}">แก้</button> <button class="btn small ghost" data-toggle="${esc(s.id)}">${s.active ? 'ปิด' : 'เปิด'}</button> <button class="btn small ghost danger" data-del="${esc(s.id)}">ลบ</button></td>
     </tr>`).join('') + '</table>' : '<div class="empty">ยังไม่มีผู้สนับสนุน</div>');
+  readyForm($('#spForm'), () => $('#spForm').elements.title.value.trim() && /^https:\/\/\S+$/.test($('#spForm').elements.url.value.trim()));
+  markInput($('#spForm').elements.url, (v) => /^https:\/\/\S+$/.test(v));
   $('#spForm').onsubmit = async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
@@ -150,5 +153,6 @@ $('#tabs').onclick = (e) => {
 $('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; login(); };
 load();
 setInterval(() => tab === 'pending' && token && load(), 30000);
+setupThemeButton($('#themeBtn'));
 </script>
 </body></html>
