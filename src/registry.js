@@ -19,6 +19,12 @@ export class Registry extends DurableObject {
     if (cur === roomId) await this.ctx.storage.delete('pin:' + pin);
   }
 
+  // สำหรับหน้าแอดมิน: รายการห้องทั้งหมดที่ยังถือ PIN อยู่
+  async listRooms() {
+    const all = await this.ctx.storage.list({ prefix: 'pin:' });
+    return [...all].map(([k, roomId]) => ({ pin: k.slice(4), roomId }));
+  }
+
   async lookup(pin, ip) {
     const now = Date.now();
     const list = (this.fails.get(ip) || []).filter(t => now - t < 60000);

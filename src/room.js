@@ -27,6 +27,28 @@ export class Room extends DurableObject {
     return this.room ? { name: this.room.name } : null;
   }
 
+  // ---------- สำหรับหน้าแอดมิน ----------
+  async adminInfo() {
+    const r = this.room;
+    if (!r) return null;
+    let tvOnline = false;
+    for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment() || {}; if (a.joined && a.isTv) tvOnline = true; }
+    const members = this.members();
+    return {
+      id: r.id, name: r.name, pin: r.pin, createdAt: r.createdAt, lastActive: r.lastActive,
+      tvOnline, people: members.length, members: members.map(m => m.name + (m.isHost ? ' (หัวหน้า)' : '')),
+      nowPlaying: r.nowPlaying ? { title: r.nowPlaying.title, byName: r.nowPlaying.byName } : null,
+      queue: r.queue.length, sung: r.sungCount || r.history.length, screenBig: !!r.screenBig,
+      expiresAt: r.lastActive + ROOM_TTL_MS,
+    };
+  }
+
+  async adminClose() {
+    if (!this.room) return false;
+    await this.deleteRoom();
+    return true;
+  }
+
   async fetch(req) {
     if (!this.room) return new Response('ไม่พบห้อง', { status: 404 });
     const pair = new WebSocketPair();
@@ -106,10 +128,21 @@ export class Room extends DurableObject {
       }
       case 'pin': { // ดันเพลงขึ้นเป็นเพลงถัดไป
         if (!canControl || !this.moveSong(d, 0)) return;
+        room.lastMove = { id: d, by: me.name, at: Date.now() };
         return this.broadcast();
       }
       case 'move': { // ลากเลื่อนคิว: { id, to } ทุกคนในห้องลากได้
         if (!d || !this.moveSong(d.id, d.to)) return;
+        room.lastMove = { id: d.id, by: me.name, at: Date.now() }; // ให้ทุกจอกะพริบแถวที่ถูกย้าย
+        return this.broadcast();
+      }
+      case 'screenState': { // จอเล่นเพลงแจ้งว่าอยู่โหมดจอใหญ่หรือไม่ ให้มือถือแสดงสถานะปุ่ม
+        if (!me.isTv) return;
+        if (d && typeof d === 'object') {
+          room.screenBig = !!d.big;
+          if (Number.isFinite(d.vol)) room.volume = Math.max(0, Math.min(100, Math.round(d.vol)));
+          room.muted = !!d.muted;
+        } else room.screenBig = !!d;
         return this.broadcast();
       }
       case 'skip': {
@@ -127,7 +160,8 @@ export class Room extends DurableObject {
       case 'control': { // หยุด/เล่น/เริ่มใหม่ ส่งต่อไปที่จอทีวี
         const own = room.nowPlaying && room.nowPlaying.byId === me.userId;
         // สลับจอใหญ่: ทุกคนในห้องกดได้ / หยุด เล่น เริ่มใหม่: เฉพาะหัวหน้าห้องหรือคนที่กำลังร้อง
-        if (d === 'bigscreen') return this.sendAll({ t: 'control', d });
+        // ปรับเสียงก็กดได้ทุกคน (ลำโพงแต่ละที่ดังไม่เท่ากัน)
+        if (['bigscreen', 'volUp', 'volDown', 'mute'].includes(d)) return this.sendAll({ t: 'control', d });
         if (!canControl && !own) return;
         if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d });
         return;
@@ -225,6 +259,7 @@ export class Room extends DurableObject {
   playNext() {
     const room = this.room;
     if (room.nowPlaying) {
+      room.sungCount = (room.sungCount || room.history.length) + 1; // นับเพลงที่ร้องไปทั้งหมด (history เก็บแค่ 50)
       room.history.push({ ...room.nowPlaying, endedAt: Date.now() });
       if (room.history.length > 50) room.history.shift();
     }
@@ -254,6 +289,8 @@ export class Room extends DurableObject {
     return {
       id: r.id, name: r.name, settings: r.settings, nowPlaying: r.nowPlaying,
       queue: r.queue, history: r.history.slice(-20), members: this.members(),
+      lastMove: r.lastMove || null, screenBig: !!r.screenBig,
+      volume: r.volume ?? null, muted: !!r.muted,
     };
   }
 

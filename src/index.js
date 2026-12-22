@@ -1,4 +1,4 @@
-// ร้องคิว (RongQ) — Cloudflare Worker
+// ร้องดี (RongD) — Cloudflare Worker
 // - ไฟล์หน้าเว็บอยู่ใน public/ (Workers Static Assets)
 // - แต่ละห้องคือ Durable Object หนึ่งตัว (Room) คุยกับมือถือ/จอทีวีผ่าน WebSocket
 // - Registry (Durable Object ตัวเดียว) จำว่า PIN ไหนเป็นของห้องไหน กัน PIN ซ้ำ
@@ -14,6 +14,14 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 const registry = (env) => env.REGISTRY.get(env.REGISTRY.idFromName('global'));
 const roomStub = (env, roomId) => env.ROOMS.get(env.ROOMS.idFromName(roomId));
 const clientIp = (req) => req.headers.get('cf-connecting-ip') || 'local';
+
+// ตรวจ ADMIN_TOKEN (ตั้งเป็น Secret ใน Cloudflare) แบบเทียบเวลาคงที่
+function isAdmin(req, env) {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!env.ADMIN_TOKEN || !token) return false;
+  const a = new TextEncoder().encode(token), b = new TextEncoder().encode(env.ADMIN_TOKEN);
+  return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
+}
 
 function randomHex(bytes) {
   const a = crypto.getRandomValues(new Uint8Array(bytes));
@@ -73,6 +81,26 @@ export default {
     }
 
     // ที่อยู่สำหรับมือถือตอนทดสอบในวง Wi-Fi (ตั้งโดย npm run dev)
+    // ---------- แอดมิน: ดูห้องทั้งหมด (ใช้ ADMIN_TOKEN) ----------
+    if (p === '/api/admin/rooms' && req.method === 'GET') {
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      const list = (await registry(env).listRooms()).slice(0, 300);
+      const rooms = (await Promise.all(list.map(async ({ pin, roomId }) => {
+        try { const i = await roomStub(env, roomId).adminInfo(); return i ? { ...i, pin } : null; } catch { return null; }
+      }))).filter(Boolean);
+      rooms.sort((a, b) => (b.people + (b.tvOnline ? 1 : 0)) - (a.people + (a.tvOnline ? 1 : 0)) || b.lastActive - a.lastActive);
+      return json({
+        now: Date.now(), rooms,
+        totals: { rooms: rooms.length, live: rooms.filter(r => r.people || r.tvOnline).length, people: rooms.reduce((n, r) => n + r.people, 0), sung: rooms.reduce((n, r) => n + r.sung, 0) },
+      });
+    }
+    m = p.match(/^\/api\/admin\/rooms\/([0-9a-f]{16})\/close$/);
+    if (m && req.method === 'POST') {
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      const ok = await roomStub(env, m[1]).adminClose();
+      return ok ? json({ ok: true }) : json({ error: 'ไม่พบห้อง' }, 404);
+    }
+
     if (p === '/api/info') return json({ lan: env.LAN_URL ? [env.LAN_URL] : [] });
 
     // WebSocket เข้าห้อง: /ws?pin=123456 หรือ /ws?room=<id> (หัวหน้าห้อง)

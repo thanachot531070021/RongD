@@ -1,4 +1,4 @@
-/* ร้องคิว — โทนตู้คาราโอเกะ: ดำ ครีม และเหลืองป้ายไฟ */
+/* ร้องดี — โทนตู้คาราโอเกะ: ดำ ครีม และเหลืองป้ายไฟ */
 :root{
   --bg:#121110;--panel:#1a1917;--panel2:#22201d;--line:#2f2d29;
   --text:#efe9df;--muted:#958d81;--accent:#f5c518;--accent-ink:#1a1500;--live:#ff5a3c;--ok:#3ccf7a;
@@ -121,3 +121,39 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 @keyframes pop{40%{transform:scale(1.04)}}
 input.ok,input.ok:focus{border-color:var(--ok)}
 .btn.done{background:var(--ok)!important;border-color:var(--ok)!important;color:#06210f!important}
+
+/* ผลลัพธ์ของการกระทำ */
+.song.flash{animation:rowflash 1.6s ease-out}
+@keyframes rowflash{0%,30%{background:color-mix(in srgb,var(--ok) 28%,transparent)}100%{background:transparent}}
+.song.playing{background:color-mix(in srgb,var(--live) 10%,transparent);border-radius:6px}
+.btn.on{border-color:var(--ok);color:var(--ok)}
+.conn{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;color:var(--muted)}
+.conn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.conn.ok::before{background:var(--ok)}
+.conn.bad{color:var(--live)} .conn.bad::before{background:var(--live);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.npcard.mine{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.paydone{text-align:center;padding:18px 0 6px}
+.paydone .ck{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#06210f;display:grid;place-items:center;font-size:2rem;margin:0 auto 10px;animation:pop .3s}
+
+/* แอดมิน: ภาพรวมห้อง */
+.astats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 6px}
+.astat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column}
+.astat b{font-family:var(--mono);font-size:1.6rem;line-height:1.2}
+.astat span{color:var(--muted);font-size:.8rem}
+.arooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.aroom{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.aname{font-weight:700;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.astatus{font-size:.75rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.astatus.live{border-color:var(--live);color:var(--live)}
+.astatus.ok{border-color:var(--ok);color:var(--ok)}
+.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.agrid div{display:flex;flex-direction:column} .agrid span{color:var(--muted);font-size:.72rem} .agrid b{font-family:var(--mono);font-size:1rem}
+.anp{margin-top:10px;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.astats{grid-template-columns:repeat(2,1fr)}}
+
+/* ปรับเสียงจากมือถือ */
+.vol{display:inline-flex;gap:4px;align-items:center}
+.vol .btn.icon{width:34px;height:32px;font-size:1.1rem}
+.vol .volnum{min-width:66px;font-family:var(--mono)}
+#hostbar{flex-wrap:wrap}

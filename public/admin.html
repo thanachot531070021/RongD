@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th"><head>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("k_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>แอดมิน - ร้องดี (RongD)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>.wrap{max-width:1080px}</style>
+</head><body>
+<div class="wrap">
+  <div class="row" style="justify-content:space-between">
+    <a href="/" class="logo">ร้องดี <span class="tag">ADMIN</span></a>
+    <div class="row" style="gap:6px;flex:none"><button class="themebtn" id="themeBtn"></button><button class="btn small ghost" id="logout">ออกจากระบบ</button></div>
+  </div>
+  <h2 style="margin:18px 0 0">ห้องทั้งหมด</h2>
+  <div id="rooms"><div class="spinner"></div></div>
+</div>
+<script src="/common.js"></script>
+<script src="/admin-rooms.js"></script>
+<script>
+let token = localStorage.getItem('rq_admin') || '';
+const api = (path, opt = {}) => fetch(path, { ...opt, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, ...(opt.headers || {}) } });
+
+async function login() {
+  const t = await dialog({ title: 'เข้าหน้าแอดมิน', message: 'ใส่ ADMIN_TOKEN ที่ตั้งไว้ใน Cloudflare (Settings > Variables and Secrets)', input: { placeholder: 'ADMIN_TOKEN' }, confirmText: 'เข้าสู่ระบบ' });
+  if (!t) return;
+  token = t; localStorage.setItem('rq_admin', t); load();
+}
+function authFail() { token = ''; localStorage.removeItem('rq_admin'); toast('ADMIN_TOKEN ไม่ถูกต้อง', 'error'); login(); }
+function load() { if (!token) return login(); return loadRooms($('#rooms'), api, authFail); }
+
+bindRoomClose($('#rooms'), api, load);
+setInterval(() => { if (token && !document.hidden && !document.querySelector('.dlg-back')) load(); }, 10000);
+$('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; $('#rooms').innerHTML = ''; login(); };
+setupThemeButton($('#themeBtn'));
+load();
+</script>
+</body></html>

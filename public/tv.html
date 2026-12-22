@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>จอเล่นเพลง - ร้องคิว (RongQ)</title>
+<title>จอเล่นเพลง - ร้องดี (RongD)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -70,16 +70,17 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
     <div class="tag" id="barName"></div>
     <div class="txt"><b id="barTitle"></b><small id="barNext"></small></div>
     <div class="pin">PIN<b id="chipKey"></b></div>
-    <div class="brand">ร้องคิว</div>
+    <div class="brand">ร้องดี</div>
   </div>
   </div>
   <aside class="side">
     <div class="head">
       <div class="row" style="justify-content:space-between">
-        <div class="logo" style="font-size:1.1rem">ร้องคิว <span class="tag">RONGQ</span></div>
+        <div class="logo" style="font-size:1.1rem">ร้องดี <span class="tag">RONGD</span></div>
         <a href="/" class="muted" style="font-size:.85rem">หน้าแรก</a>
       </div>
       <h3 id="roomName" style="margin:14px 0 0;font-size:1.2rem">...</h3>
+      <span id="conn" class="conn"></span>
       <div class="keybox">
         <img id="qr" alt="QR เข้าห้อง">
         <div><div class="label">PIN</div><div class="key" id="key">------</div>
@@ -133,9 +134,11 @@ socket.on('connect', () => {
     if (!r.ok) { forgetHostRoom(roomId); alertBox('ห้องนี้ไม่มีแล้ว', 'ห้องอาจถูกลบไป หรือไม่มีใครใช้นานเกิน 3 วัน สร้างห้องใหม่ได้เลย', 'กลับหน้าแรก').then(() => location.href = '/'); return; }
     if (r.pin && r.pin !== key) setKey(r.pin);
     render(r.state);
+    socket.emit('screenState', screenState());
   });
 });
 socket.on('state', render);
+bindConn(socket, $('#conn'));
 socket.on('pin', setKey);
 socket.on('members', (m) => { if (state) { state.members = m; $('#mCount').textContent = m.length; } });
 socket.on('control', (a) => {
@@ -144,10 +147,34 @@ socket.on('control', (a) => {
   if (a === 'play') player.playVideo();
   if (a === 'restart') { player.seekTo(0); player.playVideo(); }
 });
-socket.on('control', (a) => { if (a === 'bigscreen') setBig(!document.body.classList.contains('big')); });
+socket.on('control', (a) => {
+  if (a === 'bigscreen') setBig(!document.body.classList.contains('big'));
+  if (a === 'volUp') setVolume(volume + 10);
+  if (a === 'volDown') setVolume(volume - 10);
+  if (a === 'mute') setVolume(volume, !muted);
+});
+
+// ระดับเสียงของจอเล่นเพลง (ปรับจากมือถือได้) จำไว้ในเครื่อง
+let volume = Math.max(0, Math.min(100, parseInt(localStorage.getItem('k_vol') ?? '80', 10) || 0));
+let muted = false;
+function screenState() { return { big: document.body.classList.contains('big'), vol: volume, muted }; }
+function applyVolume() {
+  if (!playerReady) return;
+  player.setVolume(volume);
+  muted ? player.mute() : player.unMute();
+}
+function setVolume(v, m = false) {
+  volume = Math.max(0, Math.min(100, Math.round(v)));
+  muted = m;
+  localStorage.setItem('k_vol', String(volume));
+  applyVolume();
+  if (socket.connected) socket.emit('screenState', screenState());
+  toast(muted ? 'ปิดเสียง' : `เสียง ${volume}%`, 'info');
+}
 
 function setBig(on) {
   document.body.classList.toggle('big', on);
+  if (socket.connected) socket.emit('screenState', screenState());
   localStorage.setItem('k_big', on ? '1' : '0');
   toast(on ? 'โหมดจอใหญ่' : 'แสดงคิวเพลงด้านข้าง', 'info');
 }
@@ -176,6 +203,7 @@ function renderQueue(s = state) {
       drag: true,
       actions: `${i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>`
     })).join('') : '<div class="empty">ยังไม่มีเพลงในคิว ให้เพื่อนสแกน QR แล้วจองได้เลย</div>');
+  flashMoved($('#queue'), s);
 }
 
 function syncPlayer() {
@@ -199,7 +227,7 @@ window.onYouTubeIframeAPIReady = () => {
     host: 'https://www.youtube-nocookie.com',
     playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3 },
     events: {
-      onReady: () => { playerReady = true; syncPlayer(); },
+      onReady: () => { playerReady = true; applyVolume(); syncPlayer(); },
       onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED && currentSongId) socket.emit('ended', currentSongId); },
       onError: () => {
         toast('คลิปนี้เจ้าของไม่ให้เปิดนอก YouTube ข้ามไปเพลงถัดไป', 'error');
@@ -238,7 +266,7 @@ enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
 $('#queue').addEventListener('dragdone', () => renderQueue());
 $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.del) socket.emit('remove', b.dataset.del);
+  if (b.dataset.del) { socket.emit('remove', b.dataset.del); toast('ลบเพลงออกจากคิวแล้ว', 'ok'); }
   if (b.dataset.pin) socket.emit('pin', b.dataset.pin);
 };
 $('#setFair').onchange = (e) => socket.emit('settings', { fairQueue: e.target.checked });
