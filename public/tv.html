@@ -96,7 +96,8 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
         <summary>ตั้งค่าห้อง</summary>
         <label class="switch">ผลัดกันร้องคนละเพลง<input type="checkbox" id="setFair"></label>
         <label class="switch">ให้ทุกคนกดข้ามเพลงได้<input type="checkbox" id="setSkip"></label>
-        <label class="switch">จองค้างได้คนละไม่เกิน<input type="number" id="setMax" min="1" max="20" style="width:76px"></label>
+        <label class="switch">จำกัดจำนวนเพลงที่จองค้างต่อคน<input type="checkbox" id="setLimit"></label>
+        <label class="switch hidden" id="maxRow">จองค้างได้คนละไม่เกิน<input type="number" id="setMax" min="1" max="20" style="width:76px"></label>
         <div class="row" style="margin-top:6px;flex-wrap:wrap">
           <a class="btn small ghost" id="remoteLink" target="_blank">เปิดรีโมท</a>
           <button class="btn small ghost" id="clearBtn">ล้างคิว</button>
@@ -189,7 +190,7 @@ function render(s) {
   state = s;
   $('#roomName').textContent = s.name; $('#idleName').textContent = s.name; document.title = s.name + ' - จอเล่นเพลง';
   $('#qCount').textContent = s.queue.length; $('#mCount').textContent = s.members.length;
-  $('#setFair').checked = s.settings.fairQueue; $('#setSkip').checked = s.settings.guestsCanSkip; $('#setMax').value = s.settings.maxPerPerson;
+  $('#setFair').checked = s.settings.fairQueue; $('#setSkip').checked = s.settings.guestsCanSkip; const lim = s.settings.maxPerPerson > 0; $('#setLimit').checked = lim; $('#maxRow').classList.toggle('hidden', !lim); if (lim) $('#setMax').value = s.settings.maxPerPerson;
   renderQueue(s);
   syncPlayer();
 }
@@ -271,7 +272,9 @@ $('#queue').onclick = (e) => {
 };
 $('#setFair').onchange = (e) => socket.emit('settings', { fairQueue: e.target.checked });
 $('#setSkip').onchange = (e) => socket.emit('settings', { guestsCanSkip: e.target.checked });
-$('#setMax').onchange = (e) => socket.emit('settings', { maxPerPerson: parseInt(e.target.value, 10) || 3 });
+$('#setMax').onchange = (e) => socket.emit('settings', { maxPerPerson: Math.max(1, parseInt(e.target.value, 10) || 3) });
+// ค่าเริ่มต้นจองได้ไม่จำกัด เปิดสวิตช์เมื่ออยากจำกัด (เริ่มที่ 3 เพลง)
+$('#setLimit').onchange = (e) => socket.emit('settings', { maxPerPerson: e.target.checked ? (parseInt($('#setMax').value, 10) || 3) : 0 });
 $('#clearBtn').onclick = async () => { if (await confirmBox('ล้างคิวทั้งหมด?', 'เพลงที่ทุกคนจองไว้จะหายหมด เพลงที่กำลังเล่นอยู่ยังเล่นต่อ', 'ล้างคิว', true)) { socket.emit('clearQueue'); toast('ล้างคิวแล้ว', 'ok'); } };
 $('#deleteBtn').onclick = async () => { if (await confirmBox('ลบห้องนี้ถาวร?', 'ทุกคนในห้องจะถูกพาออก คิวเพลงจะหายหมด และ PIN นี้จะว่างให้ห้องอื่นใช้', 'ลบห้อง', true)) socket.emit('deleteRoom'); };
 </script>

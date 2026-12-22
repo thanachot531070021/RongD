@@ -17,7 +17,7 @@ export class Room extends DurableObject {
     this.room = {
       id, name, pin, hostToken,
       createdAt: Date.now(), lastActive: Date.now(),
-      settings: { fairQueue: true, maxPerPerson: 3, guestsCanSkip: false },
+      settings: { fairQueue: true, maxPerPerson: 0, guestsCanSkip: false }, // 0 = จองได้ไม่จำกัด
       nowPlaying: null, queue: [], history: [], lastSang: {},
     };
     await this.persist();
@@ -102,7 +102,7 @@ export class Room extends DurableObject {
         const v = d || {};
         if (!/^[\w-]{11}$/.test(v.videoId || '')) return reply({ ok: false, error: 'เพิ่มเพลงไม่ได้' });
         const mine = room.queue.filter(s => s.byId === me.userId).length;
-        if (!me.isHost && mine >= room.settings.maxPerPerson) {
+        if (!me.isHost && room.settings.maxPerPerson > 0 && mine >= room.settings.maxPerPerson) {
           return reply({ ok: false, error: `จองได้คนละไม่เกิน ${room.settings.maxPerPerson} เพลง รอให้ถึงคิวก่อนนะ` });
         }
         if (room.queue.some(s => s.videoId === v.videoId) || (room.nowPlaying && room.nowPlaying.videoId === v.videoId)) {
@@ -138,6 +138,7 @@ export class Room extends DurableObject {
       }
       case 'screenState': { // จอเล่นเพลงแจ้งว่าอยู่โหมดจอใหญ่หรือไม่ ให้มือถือแสดงสถานะปุ่ม
         if (!me.isTv) return;
+        room.screenAt = Date.now(); // ให้มือถือรู้ว่าจอตอบแล้ว
         if (d && typeof d === 'object') {
           room.screenBig = !!d.big;
           if (Number.isFinite(d.vol)) room.volume = Math.max(0, Math.min(100, Math.round(d.vol)));
@@ -170,7 +171,7 @@ export class Room extends DurableObject {
         if (!canControl || !d) return;
         if (typeof d.fairQueue === 'boolean') room.settings.fairQueue = d.fairQueue;
         if (typeof d.guestsCanSkip === 'boolean') room.settings.guestsCanSkip = d.guestsCanSkip;
-        if (Number.isInteger(d.maxPerPerson)) room.settings.maxPerPerson = Math.max(1, Math.min(20, d.maxPerPerson));
+        if (Number.isInteger(d.maxPerPerson)) room.settings.maxPerPerson = Math.max(0, Math.min(20, d.maxPerPerson)); // 0 = ไม่จำกัด
         if (typeof d.name === 'string' && d.name.trim()) room.name = d.name.trim().slice(0, 40);
         this.reorderQueue();
         return this.broadcast();
@@ -290,7 +291,7 @@ export class Room extends DurableObject {
       id: r.id, name: r.name, settings: r.settings, nowPlaying: r.nowPlaying,
       queue: r.queue, history: r.history.slice(-20), members: this.members(),
       lastMove: r.lastMove || null, screenBig: !!r.screenBig,
-      volume: r.volume ?? null, muted: !!r.muted,
+      volume: r.volume ?? null, muted: !!r.muted, screenAt: r.screenAt || 0,
     };
   }
 
