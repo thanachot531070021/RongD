@@ -132,7 +132,7 @@ function render(s) {
   $('#mCount').textContent = s.members.length;
   $('#qCount').textContent = s.queue.length;
   const mine = s.queue.filter(q => q.byId === userId()).length;
-  $('#limitInfo').textContent = isHost ? 'คุณเป็นหัวหน้าห้อง จองได้ไม่จำกัด' : `จองแล้ว ${mine}/${s.settings.maxPerPerson} เพลง`;
+  $('#limitInfo').textContent = isHost ? 'คุณเป็นหัวหน้าห้อง จองได้ไม่จำกัด' : (s.settings.maxPerPerson > 0 ? `จองแล้ว ${mine}/${s.settings.maxPerPerson} เพลง` : `จองแล้ว ${mine} เพลง`);
   const np = s.nowPlaying;
   const canCtrl = np && (isHost || np.byId === userId());
   const canSkip = np && (canCtrl || s.settings.guestsCanSkip);
@@ -228,7 +228,20 @@ $('#queue').onclick = (e) => {
 $('#hostbar').onclick = (e) => {
   const b = e.target.closest('[data-tv]'); if (!b) return;
   socket.emit('control', b.dataset.tv);
-  if (b.dataset.tv.startsWith('vol') || b.dataset.tv === 'mute') return; // ตัวเลขเสียงอัปเดตเองเมื่อจอตอบกลับ
+  if (b.dataset.tv.startsWith('vol') || b.dataset.tv === 'mute') {
+    // ตัวเลขเสียงอัปเดตเมื่อจอเล่นเพลงตอบกลับ ถ้าจอไม่ตอบภายใน 2.5 วิ ให้บอกผู้ใช้
+    if (!state || !state.members) return;
+    const before = state.screenAt;
+    $('#volNum').textContent = '…';
+    clearTimeout(window._volT);
+    window._volT = setTimeout(() => {
+      if (state.screenAt === before) {
+        $('#volNum').textContent = state.volume == null ? 'เสียง' : state.muted ? 'ปิดเสียง' : state.volume + '%';
+        toast('จอเล่นเพลงไม่ตอบ ลองรีเฟรชหน้าจอเล่นเพลง หรือเช็กว่าจอยังเปิดอยู่', 'error');
+      }
+    }, 2500);
+    return;
+  }
   if (b.dataset.tv === 'bigscreen') toast(state && state.screenBig ? 'สั่งกลับเป็นจอปกติแล้ว' : 'สั่งสลับเป็นจอใหญ่แล้ว', 'ok');
 };
 $('#npcard').onclick = (e) => {
