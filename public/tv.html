@@ -11,9 +11,6 @@ body{overflow:hidden}
 /* โหมดจอใหญ่: ซ่อนแถบด้านขวา ให้วิดีโอเต็มหน้าต่าง (สั่งจากรีโมทได้) */
 body.big .tv{grid-template-columns:1fr}
 body.big .side{display:none}
-.pinchip{position:absolute;top:16px;right:16px;z-index:3;background:#000b;border:1px solid var(--line);padding:6px 12px;border-radius:6px;font-size:.85rem;display:none}
-.pinchip b{font-family:var(--mono);color:var(--accent);letter-spacing:.12em;margin-left:6px}
-body.big .pinchip.on{display:block}
 .start label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer}
 .stage{position:relative;background:#000}
 #player,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
@@ -30,11 +27,18 @@ body.big .pinchip.on{display:block}
 .keybox{display:flex;gap:14px;align-items:center;margin-top:14px}
 .keybox img{width:84px;height:84px;background:#fff;border-radius:4px;padding:4px}
 .keybox .key{font-size:1.7rem;color:var(--accent)}
-.np{position:absolute;left:0;bottom:6vh;display:flex;align-items:stretch;max-width:75%;transition:opacity .5s,transform .5s}
-.np .tag{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:10px 14px;display:flex;align-items:center;font-size:.85rem;letter-spacing:.04em}
-.np .txt{background:#000d;padding:8px 18px;font-size:1.05rem;line-height:1.35}
-.np .txt small{display:block;color:var(--muted);font-size:.82rem}
-.np.off{opacity:0;transform:translateX(-20px)}
+/* แถบล่าง: อยู่นอกกรอบวิดีโอเสมอ (นโยบาย YouTube ห้ามวางอะไรทับ player) */
+.stagecol{display:flex;flex-direction:column;min-width:0;min-height:0;background:#000}
+.stagecol .stage{flex:1;min-height:0}
+.bar{display:none;align-items:stretch;gap:0;background:var(--bg);border-top:1px solid var(--line);min-height:56px}
+.bar.on{display:flex}
+.bar .tag{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:0 16px;display:flex;align-items:center;font-size:.9rem;max-width:30%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .txt{flex:1;min-width:0;padding:8px 16px;display:flex;flex-direction:column;justify-content:center}
+.bar .txt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.02rem}
+.bar .txt small{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .pin{display:flex;align-items:center;gap:8px;padding:0 16px;border-left:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.bar .pin b{font-family:var(--mono);color:var(--accent);font-size:1.1rem;letter-spacing:.1em}
+.bar .brand{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--line);font-weight:700;font-size:.9rem}
 .ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
 .start{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#121110f2}
 .start .btn{font-size:1.25rem;padding:16px 34px}
@@ -44,6 +48,7 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
 </style>
 </head><body>
 <div class="tv">
+  <div class="stagecol" id="stagecol">
   <div class="stage" id="stage">
     <div id="player"></div>
     <div class="idle" id="idle">
@@ -55,13 +60,18 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
       </div>
       <div class="qr"><img id="idleQr" alt="QR เข้าห้อง"></div>
     </div>
-    <div class="np off" id="np"></div>
-    <div class="pinchip" id="pinchip">PIN<b id="chipKey"></b></div>
     <div class="start" id="start">
       <button class="btn" id="startBtn">เริ่มเล่นเพลง</button>
       <label><input type="checkbox" id="startFs" checked> เปิดแบบเต็มจอ (สลับจอใหญ่จากมือถือได้ทีหลัง)</label>
       <div class="muted" style="font-size:.85rem">เบราว์เซอร์ต้องให้กดหนึ่งครั้งก่อน ถึงจะเล่นเสียงได้</div>
     </div>
+  </div>
+  <div class="bar" id="bar">
+    <div class="tag" id="barName"></div>
+    <div class="txt"><b id="barTitle"></b><small id="barNext"></small></div>
+    <div class="pin">PIN<b id="chipKey"></b></div>
+    <div class="brand">ร้องคิว</div>
+  </div>
   </div>
   <aside class="side">
     <div class="head">
@@ -165,18 +175,15 @@ function render(s) {
 function syncPlayer() {
   const np = state && state.nowPlaying;
   $('#idle').classList.toggle('hidden', !!np);
-  $('#pinchip').classList.toggle('on', !!np);
-  if (!np) { currentSongId = null; if (playerReady) player.stopVideo(); $('#np').classList.add('off'); return; }
+  $('#bar').classList.toggle('on', !!np);
+  if (!np) { currentSongId = null; if (playerReady) player.stopVideo(); return; }
+  const next = state.queue[0];
+  $('#barName').textContent = np.byName;
+  $('#barTitle').textContent = np.title;
+  $('#barNext').textContent = next ? `ถัดไป ${next.byName} · ${next.title}` : 'ยังไม่มีเพลงถัดไป จองเพิ่มได้จากมือถือ';
   if (!playerReady || !started || np.id === currentSongId) return;
   currentSongId = np.id;
   player.loadVideoById(np.videoId);
-  const next = state.queue[0];
-  showNp(`<div class="tag">${esc(np.byName)}</div><div class="txt">${esc(np.title)}${next ? `<small>ถัดไป ${esc(next.byName)} · ${esc(next.title)}</small>` : ''}</div>`);
-}
-let npTimer;
-function showNp(html) {
-  const el = $('#np'); el.innerHTML = html; el.classList.remove('off');
-  clearTimeout(npTimer); npTimer = setTimeout(() => el.classList.add('off'), 10000);
 }
 
 // YouTube player (ใช้โดเมน youtube-nocookie)
