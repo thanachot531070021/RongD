@@ -2,6 +2,37 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---------- ไอคอนและโลโก้ (SVG ในบรรทัด ไม่ต้องโหลดไฟล์) ----------
+const ICON_PATHS = {
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5',
+  moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+  check: 'M4 12.5l5.5 5.5L20 6.5', minus: 'M5 12h14', plus: 'M12 5v14M5 12h14', x: 'M5 5l14 14M19 5L5 19',
+  restart: 'M5 4v6h6M5.5 10a8 8 0 1 1-1 5', vol: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
+  list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.5M3.5 12h.5M3.5 18h.5', up: 'M12 20V5M5 11.5L12 4.5l7 7',
+  mic: 'M12 3a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 0 7 0v-5A3.5 3.5 0 0 0 12 3zM5 11.5a7 7 0 0 0 14 0M12 18.5V22',
+  warn: 'M12 3.5L22 20.5H2zM12 10v5M12 17.2v.8', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  tv: 'M3 5h18v12H3zM8 21h8', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', info: 'M12 3.5L22 20.5H2zM12 10v5M12 17.2v.8',
+  logout: 'M14 4h5v16h-5M4 12h10M10 8l4 4-4 4',
+};
+const ICON_FILLED = { play: 'M6 3l13 9-13 9z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', skip: 'M5 4l11 8-11 8zM17 4h3v16h-3z', grip: 'M3 8h18v3H3zM3 14h18v3H3z', caret: 'M3 6h18l-9 13z' };
+ICON_PATHS.info = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5';
+function icon(n, cls = 'ico') {
+  if (ICON_FILLED[n]) return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${ICON_FILLED[n]}"/></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" aria-hidden="true"><path d="${ICON_PATHS[n] || ''}"/></svg>`;
+}
+const LOGO_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="14" fill="#f5c518"/><g fill="#1d1a16" transform="translate(-1 0) scale(1.02)"><g transform="rotate(38 50 50)"><path d="M29 24a21 21 0 0 1 42 0v4H29zM29 33h42a21 21 0 0 1-10 13H39a21 21 0 0 1-10-13zM40 51h20v13H40zM41 69h18v13H41zM42 87h16v13H42z"/></g></g></svg>';
+// ใส่โลโก้ใน .logo ทุกอัน และตั้ง favicon
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.logo:not([data-done])').forEach(l => { l.dataset.done = 1; l.insertAdjacentHTML('afterbegin', LOGO_SVG); });
+  document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+  if (!document.querySelector('link[rel=icon]')) {
+    const l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/svg+xml';
+    l.href = 'data:image/svg+xml,' + encodeURIComponent(LOGO_SVG.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    document.head.appendChild(l);
+  }
+});
+
 function userId() {
   let id = localStorage.getItem('k_uid');
   if (!id) { id = 'u' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('k_uid', id); }
@@ -17,20 +48,22 @@ function forgetHostRoom(id) { const all = hostRooms(); delete all[id]; localStor
 
 // ---------- แจ้งเตือนมุมจอ ----------
 // toast('ข้อความ') / toast('จองแล้ว', 'ok') / toast('ผิดพลาด', 'error')
-const TOAST_ICON = { ok: '✓', error: '!', info: 'i' };
-function toast(msg, type = 'info') {
+// toast('ข้อความ', 'ok', { sub: 'บรรทัดรอง', action: 'ยกเลิก', onAction: fn })
+function toast(msg, type = 'info', o = {}) {
   let box = $('.toasts');
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
   const t = document.createElement('div');
   t.className = 'toast ' + type;
-  t.innerHTML = `<span class="ic">${TOAST_ICON[type] || 'i'}</span><span class="msg"></span>`;
-  t.querySelector('.msg').textContent = msg;
+  t.innerHTML = `<span class="ic">${icon(type === 'ok' ? 'check' : type === 'error' ? 'warn' : 'info')}</span><span class="msg"><span></span>${o.sub ? '<small></small>' : ''}</span>${o.action ? '<button class="btn soft small"></button>' : ''}`;
+  t.querySelector('.msg span').textContent = msg;
+  if (o.sub) t.querySelector('.msg small').textContent = o.sub;
   box.appendChild(t);
   while (box.children.length > 3) box.firstChild.remove();
   requestAnimationFrame(() => t.classList.add('show'));
   const close = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 250); };
   t.onclick = close;
-  setTimeout(close, type === 'error' ? 4500 : 2800);
+  if (o.action) { const b = t.querySelector('.btn'); b.textContent = o.action; b.onclick = (e) => { e.stopPropagation(); close(); o.onAction && o.onAction(); }; }
+  setTimeout(close, o.ms || (o.action ? 5000 : type === 'error' ? 4500 : 2800));
 }
 
 // ---------- กล่องโต้ตอบ (แทน alert / confirm / prompt ของเบราว์เซอร์) ----------
@@ -60,7 +93,7 @@ function dialog(o = {}) {
       if (o.input.maxLength) inp.maxLength = o.input.maxLength;
       if (o.input.numeric) { inp.inputMode = 'numeric'; inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); }; }
     }
-    const cp = back.querySelector('.dlg-copytext');
+    if (o.content) back.querySelector('.dlg-btns').before(o.content);
     if (inp) {
       const valid = (v) => (o.input.pattern ? o.input.pattern.test(v) : v.length > 0);
       const upd = () => {
@@ -72,6 +105,7 @@ function dialog(o = {}) {
       };
       inp.addEventListener('input', upd); upd();
     }
+    const cp = back.querySelector('.dlg-copytext');
     if (cp) cp.value = o.copy;
     document.body.appendChild(back);
     requestAnimationFrame(() => back.classList.add('show'));
@@ -119,7 +153,7 @@ function connectRoom(query) {
   const handlers = {};
   const pending = new Map();
   let ws, rid = 0, retry = 0, closed = false;
-  const fire = (t, d) => (handlers[t] || []).forEach(fn => fn(d));
+  const fire = (t, d, m) => (handlers[t] || []).forEach(fn => fn(d, m));
   function open() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     ws = new WebSocket(`${proto}//${location.host}/ws?${new URLSearchParams(query)}`);
@@ -127,7 +161,8 @@ function connectRoom(query) {
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'ack') { const cb = pending.get(m.rid); pending.delete(m.rid); cb && cb(m); return; }
-      fire(m.t, m.d);
+      if (m.t === 'state' && m.d) m.d._rx = Date.now();
+      fire(m.t, m.d, m);
     };
     ws.onclose = (e) => {
       fire('disconnect');
@@ -152,33 +187,51 @@ function connectRoom(query) {
 }
 const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
 
+// แถวผลค้นหา: รูปปก ชื่อเพลง ความยาว · ช่อง และปุ่มด้านขวา
 function songHtml(s, i, opts = {}) {
-  const me = s.byId === userId();
-  return `<div class="song${opts.live ? ' playing' : ''}" data-id="${esc(s.id)}"${opts.drag ? ' data-qi="1"' : ''}>
-    ${opts.drag ? '<div class="drag" title="ลากเพื่อเลื่อนคิว" aria-label="ลากเพื่อเลื่อนคิว"><span></span><span></span><span></span></div>' : ''}
-    ${i != null ? `<div class="num ${opts.live ? 'live' : ''}">${i}</div>` : ''}
+  return `<div class="song" data-id="${esc(s.id || s.videoId)}">
     <img src="${thumb(s.videoId)}" alt="" loading="lazy">
     <div class="meta">
       <div class="title">${esc(s.title)}</div>
-      <div class="sub">${s.byName ? `<span class="badge ${me ? 'me' : ''}">${esc(me ? 'ฉัน' : s.byName)}</span> ` : ''}${esc(s.channel || '')}${s.duration ? ' · ' + esc(s.duration) : ''}</div>
+      <div class="sub">${s.duration ? `<span class="mono">${esc(s.duration)}</span> · ` : ''}${esc(s.channel || '')}</div>
     </div>
     ${opts.actions ? `<div class="actions">${opts.actions}</div>` : ''}
   </div>`;
 }
+// แถวคิว: ลำดับ ชื่อคนร้อง ชื่อเพลง ปุ่ม และที่จับลาก
+function qrowHtml(q, n, o = {}) {
+  const me = q.byId === userId();
+  return `<div class="qrow${me ? ' mine' : ''}" data-id="${esc(q.id)}"${o.drag ? ' data-qi="1"' : ''}>
+    <div class="qn">${n}</div>
+    <div class="qm"><b>${esc(q.byName)}${me ? ' (คุณ)' : ''}</b><small>${esc(q.title)}</small>${o.note ? `<em>${esc(o.note)}</em>` : ''}</div>
+    ${o.actions || ''}
+    ${o.drag ? `<button class="iconbtn drag" aria-label="ลากเพื่อเลื่อนคิวของ ${esc(q.byName)}">${icon('grip')}</button>` : ''}
+  </div>`;
+}
+// "4:20" → 260 วินาที
+function durSec(d) { const p = String(d || '').split(':').map(Number); return p.some(isNaN) ? 0 : p.reduce((a, x) => a * 60 + x, 0); }
+const fmtSec = (t) => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+// ตำแหน่งเพลงที่กำลังเล่น (วินาที) จากที่จอเล่นเพลงรายงานล่าสุด
+function songPos(s) {
+  const np = s && s.nowPlaying; if (!np) return 0;
+  if (s.pos != null && s.posId === np.id) return s.pos + (s.paused ? 0 : (Date.now() - (s._rx || Date.now())) / 1000);
+  return (Date.now() - (np.startedAt || Date.now())) / 1000;
+}
+
 
 // ---------- ลากเลื่อนคิว (เมาส์และนิ้ว) ----------
 // จับที่ปุ่ม .drag ของแถว [data-qi] แล้วลาก เมื่อปล่อยจะเรียก onMove(id, ตำแหน่งใหม่นับจาก 0)
 function enableQueueDrag(box, onMove) {
   let drag = null;
-  const rows = () => [...box.querySelectorAll('.song[data-qi]')];
+  const rows = () => [...box.querySelectorAll('[data-qi]')];
   box.addEventListener('pointerdown', (e) => {
     const h = e.target.closest('.drag'); if (!h || drag) return;
-    const row = h.closest('.song[data-qi]'); if (!row) return;
+    const row = h.closest('[data-qi]'); if (!row) return;
     e.preventDefault();
     const list = rows();
     drag = { row, id: row.dataset.id, from: list.indexOf(row), to: list.indexOf(row), y0: e.clientY, pid: e.pointerId,
              mids: list.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), h: list.length > 1 ? Math.abs(list[1].getBoundingClientRect().top - list[0].getBoundingClientRect().top) : row.getBoundingClientRect().height };
-    drag.sc = box.closest('.body') || document.scrollingElement; drag.s0 = drag.sc.scrollTop;
+    drag.sc = box.closest('.scroll') || document.scrollingElement; drag.s0 = drag.sc.scrollTop;
     h.setPointerCapture(e.pointerId);
     row.classList.add('dragging'); box.classList.add('sorting');
   });
@@ -217,15 +270,11 @@ function enableQueueDrag(box, onMove) {
 }
 
 // ---------- โหมดมืด/สว่าง (จอเล่นเพลงมืดเสมอ) ----------
-const THEME_ICONS = {
-  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
-};
 function setupThemeButton(btn) {
   if (!btn) return;
   const paint = () => {
     const t = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    btn.innerHTML = THEME_ICONS[t];
+    btn.innerHTML = icon(t === 'light' ? 'moon' : 'sun');
     btn.title = btn.ariaLabel = t === 'light' ? 'เปลี่ยนเป็นโหมดมืด' : 'เปลี่ยนเป็นโหมดสว่าง';
   };
   btn.onclick = () => {
@@ -270,7 +319,7 @@ const isPin = (v) => /^\d{6}$/.test(v);
 // จุดสถานะการเชื่อมต่อ: เขียว = ต่ออยู่ / แดงกะพริบ = กำลังต่อใหม่
 function bindConn(socket, el) {
   if (!el) return;
-  const set = (ok) => { el.className = 'conn ' + (ok ? 'ok' : 'bad'); el.textContent = ok ? 'ออนไลน์' : 'กำลังต่อใหม่…'; };
+  const set = (ok) => { el.className = 'conn ' + (ok ? 'ok' : 'bad'); el.textContent = ok ? (el.dataset.ok || 'เชื่อมต่อแล้ว') : (el.dataset.bad || 'กำลังต่อใหม่'); };
   set(false);
   socket.on('connect', () => set(true));
   socket.on('disconnect', () => set(false));
@@ -283,6 +332,6 @@ function flashMoved(box, s) {
   if (!m) return;
   if (m.at <= _seenMove) return;
   _seenMove = m.at;
-  const row = box.querySelector(`.song[data-id="${CSS.escape(m.id)}"]`);
+  const row = box.querySelector(`[data-id="${CSS.escape(m.id)}"]`);
   if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
 }

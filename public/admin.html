@@ -3,19 +3,45 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("k_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>แอดมิน - ร้องดี (RongD)</title>
+<title>หลังบ้าน - ร้องดี (RongD)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
-<style>.wrap{max-width:1080px}</style>
+<style>
+.anav{display:flex;align-items:center;gap:28px;padding:0 40px;height:72px;border-bottom:1px solid var(--line)}
+.anav .tabs{border:0;align-self:stretch;align-items:stretch}
+.anav .tabs button{margin-right:28px;font-size:var(--fs-md)}
+.anav .sp{flex:1}
+.anav .upd{font-size:15px}
+.abody{padding:0 40px 48px;max-width:1360px}
+.lead{font-size:var(--fs-sm);margin:28px 0 20px}
+.login{display:flex;flex-direction:column;min-height:100vh;max-width:420px;margin:0 auto;padding:14px 20px 28px}
+.login .sp{flex:1}
+@media (max-width:760px){.anav{padding:0 16px;gap:12px;height:auto;flex-wrap:wrap;padding-top:10px}.anav .tabs{order:3;width:100%;overflow-x:auto}.anav .upd{display:none}.abody{padding:0 16px 40px}}
+</style>
 </head><body>
-<div class="wrap">
-  <div class="row" style="justify-content:space-between">
-    <a href="/" class="logo">ร้องดี <span class="tag">ADMIN</span></a>
-    <div class="row" style="gap:6px;flex:none"><button class="themebtn" id="themeBtn"></button><button class="btn small ghost" id="logout">ออกจากระบบ</button></div>
-  </div>
-  <h2 style="margin:18px 0 0">ห้องทั้งหมด</h2>
-  <div id="rooms"><div class="spinner"></div></div>
+<div class="login hidden" id="loginPage">
+  <div class="logo">ร้องดี</div>
+  <div class="sp"></div>
+  <h1 style="font-size:34px">แอดมิน</h1>
+  <form id="loginForm" novalidate>
+    <label class="field-label" for="tokenIn">รหัส ADMIN_TOKEN</label>
+    <input type="password" id="tokenIn" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn big" style="margin-top:16px">เข้าสู่ระบบ</button>
+    <div class="muted" style="font-size:var(--fs-xs);margin-top:12px">เครื่องนี้จะจำรหัสไว้จนกว่าจะออกจากระบบ</div>
+  </form>
+</div>
+<div id="adminApp" class="hidden">
+  <nav class="anav">
+    <div class="logo">ร้องดี</div>
+    <div class="tabs"><button class="on">ห้อง</button></div>
+    <div class="sp"></div>
+    <span class="conn ok upd">อัปเดตทุก 10 วินาที</span>
+    <button class="themebtn" id="themeBtn"></button>
+    <button class="btn ghost small" id="logout">ออกจากระบบ</button>
+  </nav>
+  <div class="abody"><div id="list"><div class="spinner"></div></div></div>
 </div>
 <script src="/common.js"></script>
 <script src="/admin-rooms.js"></script>
@@ -23,18 +49,30 @@
 let token = localStorage.getItem('rq_admin') || '';
 const api = (path, opt = {}) => fetch(path, { ...opt, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, ...(opt.headers || {}) } });
 
-async function login() {
-  const t = await dialog({ title: 'เข้าหน้าแอดมิน', message: 'ใส่ ADMIN_TOKEN ที่ตั้งไว้ใน Cloudflare (Settings > Variables and Secrets)', input: { placeholder: 'ADMIN_TOKEN' }, confirmText: 'เข้าสู่ระบบ' });
-  if (!t) return;
-  token = t; localStorage.setItem('rq_admin', t); load();
+function login(bad) {
+  $('#adminApp').classList.add('hidden'); $('#loginPage').classList.remove('hidden');
+  $('#loginErr').innerHTML = bad ? icon('warn') + '<div>รหัสไม่ถูกต้อง ลองใหม่</div>' : '';
+  $('#tokenIn').classList.toggle('bad', !!bad);
+  setTimeout(() => $('#tokenIn').focus(), 50);
 }
-function authFail() { token = ''; localStorage.removeItem('rq_admin'); toast('ADMIN_TOKEN ไม่ถูกต้อง', 'error'); login(); }
-function load() { if (!token) return login(); return loadRooms($('#rooms'), api, authFail); }
+$('#loginForm').onsubmit = (e) => {
+  e.preventDefault(); const t = $('#tokenIn').value.trim(); if (!t) return;
+  token = t; localStorage.setItem('rq_admin', t); load();
+};
+$('#tokenIn').addEventListener('input', () => { $('#tokenIn').classList.remove('bad'); $('#loginErr').innerHTML = ''; });
+readyForm($('#loginForm'), () => $('#tokenIn').value.trim().length > 0);
+const authFail = () => { token = ''; localStorage.removeItem('rq_admin'); login(true); };
 
-bindRoomClose($('#rooms'), api, load);
-setInterval(() => { if (token && !document.hidden && !document.querySelector('.dlg-back')) load(); }, 10000);
-$('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; $('#rooms').innerHTML = ''; login(); };
+function load() {
+  if (!token) return login();
+  $('#loginPage').classList.add('hidden'); $('#adminApp').classList.remove('hidden');
+  return loadRooms($('#list'), api, authFail);
+}
+
+$('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; $('#tokenIn').value = ''; login(); };
 setupThemeButton($('#themeBtn'));
+bindRoomClose($('#list'), api, load);
+setInterval(() => { if (token && !document.hidden && !document.querySelector('.dlg-back')) loadRooms($('#list'), api); }, 10000);
 load();
 </script>
 </body></html>

@@ -24,7 +24,7 @@ export class Room extends DurableObject {
   }
 
   async info() {
-    return this.room ? { name: this.room.name } : null;
+    return this.room ? { name: this.room.name, people: this.members().length } : null;
   }
 
   // ---------- สำหรับหน้าแอดมิน ----------
@@ -118,7 +118,7 @@ export class Room extends DurableObject {
         this.reorderQueue();
         if (!room.nowPlaying) this.playNext();
         await this.broadcast();
-        return reply({ ok: true, position: room.queue.findIndex(s => s.id === song.id) + 1 });
+        return reply({ ok: true, id: song.id, position: room.queue.findIndex(s => s.id === song.id) + 1 });
       }
       case 'remove': {
         const s = room.queue.find(x => x.id === d);
@@ -143,6 +143,8 @@ export class Room extends DurableObject {
           room.screenBig = !!d.big;
           if (Number.isFinite(d.vol)) room.volume = Math.max(0, Math.min(100, Math.round(d.vol)));
           room.muted = !!d.muted;
+          room.fixedVol = !!d.fixedVol; // จอเป็น iPhone/iPad ปรับเสียงจากเว็บไม่ได้
+          if (Number.isFinite(d.pos) && room.nowPlaying) { room.pos = { id: room.nowPlaying.id, t: Math.max(0, d.pos), at: Date.now(), paused: !!d.paused }; }
         } else room.screenBig = !!d;
         return this.broadcast();
       }
@@ -162,15 +164,16 @@ export class Room extends DurableObject {
         const own = room.nowPlaying && room.nowPlaying.byId === me.userId;
         // สลับจอใหญ่: ทุกคนในห้องกดได้ / หยุด เล่น เริ่มใหม่: เฉพาะหัวหน้าห้องหรือคนที่กำลังร้อง
         // ปรับเสียงก็กดได้ทุกคน (ลำโพงแต่ละที่ดังไม่เท่ากัน)
-        if (['bigscreen', 'volUp', 'volDown', 'mute'].includes(d)) return this.sendAll({ t: 'control', d });
+        if (['bigscreen', 'volUp', 'volDown', 'mute'].includes(d)) { this.sendAll({ t: 'control', d, by: me.name }); return; }
         if (!canControl && !own) return;
-        if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d });
+        if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d, by: me.name });
         return;
       }
       case 'settings': {
         if (!canControl || !d) return;
         if (typeof d.fairQueue === 'boolean') room.settings.fairQueue = d.fairQueue;
         if (typeof d.guestsCanSkip === 'boolean') room.settings.guestsCanSkip = d.guestsCanSkip;
+        if (typeof d.bigQr === 'boolean') room.settings.bigQr = d.bigQr;
         if (Number.isInteger(d.maxPerPerson)) room.settings.maxPerPerson = Math.max(0, Math.min(20, d.maxPerPerson)); // 0 = ไม่จำกัด
         if (typeof d.name === 'string' && d.name.trim()) room.name = d.name.trim().slice(0, 40);
         this.reorderQueue();
@@ -291,8 +294,16 @@ export class Room extends DurableObject {
       id: r.id, name: r.name, settings: r.settings, nowPlaying: r.nowPlaying,
       queue: r.queue, history: r.history.slice(-20), members: this.members(),
       lastMove: r.lastMove || null, screenBig: !!r.screenBig,
-      volume: r.volume ?? null, muted: !!r.muted, screenAt: r.screenAt || 0,
+      volume: r.volume ?? null, muted: !!r.muted, screenAt: r.screenAt || 0, fixedVol: !!r.fixedVol,
+      ...this.posInfo(),
     };
+  }
+
+  // ตำแหน่งเพลง ณ ตอนส่ง ให้มือถือไล่สีชื่อเพลงตามเวลาจริง
+  posInfo() {
+    const r = this.room, p = r.pos;
+    if (!p || !r.nowPlaying || p.id !== r.nowPlaying.id) return {};
+    return { posId: p.id, paused: p.paused, pos: p.t + (p.paused ? 0 : (Date.now() - p.at) / 1000) };
   }
 
   send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch {} }
