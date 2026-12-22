@@ -1,4 +1,4 @@
-// ร้องคิว (RongQ) — Cloudflare Worker
+// ร้องดี (RongD) — Cloudflare Worker
 // - ไฟล์หน้าเว็บอยู่ใน public/ (Workers Static Assets)
 // - แต่ละห้องคือ Durable Object หนึ่งตัว (Room) คุยกับมือถือ/จอทีวีผ่าน WebSocket
 // - Registry (Durable Object ตัวเดียว) จำว่า PIN ไหนเป็นของห้องไหน กัน PIN ซ้ำ
@@ -178,6 +178,26 @@ export default {
       if (!r || !HTTPS_RE.test(r.url)) return Response.redirect(url.origin + '/', 302);
       ctx.waitUntil(env.DB.prepare('UPDATE sponsors SET clicks = clicks + 1 WHERE id = ?').bind(m[1]).run().catch(() => {}));
       return Response.redirect(r.url, 302);
+    }
+
+    // ---------- แอดมิน: ดูห้องทั้งหมด (ใช้ ADMIN_TOKEN) ----------
+    if (p === '/api/admin/rooms' && req.method === 'GET') {
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      const list = (await registry(env).listRooms()).slice(0, 300);
+      const rooms = (await Promise.all(list.map(async ({ pin, roomId }) => {
+        try { const i = await roomStub(env, roomId).adminInfo(); return i ? { ...i, pin } : null; } catch { return null; }
+      }))).filter(Boolean);
+      rooms.sort((a, b) => (b.people + (b.tvOnline ? 1 : 0)) - (a.people + (a.tvOnline ? 1 : 0)) || b.lastActive - a.lastActive);
+      return json({
+        now: Date.now(), rooms,
+        totals: { rooms: rooms.length, live: rooms.filter(r => r.people || r.tvOnline).length, people: rooms.reduce((n, r) => n + r.people, 0), sung: rooms.reduce((n, r) => n + r.sung, 0) },
+      });
+    }
+    m = p.match(/^\/api\/admin\/rooms\/([0-9a-f]{16})\/close$/);
+    if (m && req.method === 'POST') {
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      const ok = await roomStub(env, m[1]).adminClose();
+      return ok ? json({ ok: true }) : json({ error: 'ไม่พบห้อง' }, 404);
     }
 
     // ---------- หลังบ้าน: ยืนยันเงินเข้า (ใช้ ADMIN_TOKEN) ----------

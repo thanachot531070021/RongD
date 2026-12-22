@@ -1,4 +1,4 @@
--- ร้องคิว (RongQ) ฐานข้อมูล D1
+-- ร้องดี (RongD) ฐานข้อมูล D1
 
 -- แคชผลค้นหา YouTube (เก็บไม่เกิน 30 วันตามนโยบาย YouTube; โค้ดใช้ 7 วัน)
 CREATE TABLE IF NOT EXISTS search_cache (

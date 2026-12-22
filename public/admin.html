@@ -3,7 +3,7 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("k_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>หลังบ้าน - ร้องคิว (RongQ)</title>
+<title>หลังบ้าน - ร้องดี (RongD)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -17,13 +17,14 @@ td.amt{font-family:var(--mono);color:var(--accent-text);font-size:1.05rem}
 </head><body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between">
-    <div class="logo">ร้องคิว <span class="tag">ADMIN</span></div>
+    <div class="logo">ร้องดี <span class="tag">ADMIN</span></div>
     <div class="row" style="gap:6px;flex:none"><button class="themebtn" id="themeBtn"></button><button class="btn small ghost" id="logout">ออกจากระบบ</button></div>
   </div>
-  <p class="muted" style="margin-top:10px">ตรวจยอดเงินที่เข้าบัญชีพร้อมเพย์ ให้ตรงกับยอดในรายการ (รวมเศษสตางค์) แล้วกดยืนยัน ห้องจะได้ Party Pass ทันที</p>
+  <p class="muted" style="margin-top:10px">ดูห้องที่เปิดอยู่ และตรวจยอดเงินพร้อมเพย์ให้ตรงกับรายการ (รวมเศษสตางค์) แล้วกดยืนยัน ห้องจะได้ Party Pass ทันที</p>
 
   <div class="tabs" id="tabs">
-    <button data-s="pending" class="on">รอยืนยัน</button>
+    <button data-s="rooms" class="on">ห้อง</button>
+    <button data-s="pending">รอยืนยัน</button>
     <button data-s="paid">จ่ายแล้ว</button>
     <button data-s="expired">หมดเวลา</button>
     <button data-s="sponsors">ผู้สนับสนุน</button>
@@ -32,9 +33,10 @@ td.amt{font-family:var(--mono);color:var(--accent-text);font-size:1.05rem}
   <div id="list"><div class="spinner"></div></div>
 </div>
 <script src="/common.js"></script>
+<script src="/admin-rooms.js"></script>
 <script>
 let token = localStorage.getItem('rq_admin') || '';
-let tab = 'pending';
+let tab = 'rooms';
 const api = (path, opt = {}) => fetch(path, { ...opt, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, ...(opt.headers || {}) } });
 const fmtTime = (t) => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-';
 
@@ -47,6 +49,7 @@ async function login() {
 async function load() {
   if (!token) return login();
   $('#list').innerHTML = '<div class="spinner"></div>';
+  if (tab === 'rooms') return loadRooms($('#list'), api, () => { token = ''; localStorage.removeItem('rq_admin'); toast('ADMIN_TOKEN ไม่ถูกต้อง', 'error'); login(); });
   if (tab === 'stats') return loadStats();
   if (tab === 'sponsors') return loadSponsors();
   const r = await api('/api/admin/orders?status=' + tab);
@@ -154,5 +157,8 @@ $('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; 
 load();
 setInterval(() => tab === 'pending' && token && load(), 30000);
 setupThemeButton($('#themeBtn'));
+// แท็บห้อง: ปิดห้องได้ และอัปเดตทุก 10 วินาที
+bindRoomClose($('#list'), api, () => tab === 'rooms' && load());
+setInterval(() => { if (tab === 'rooms' && token && !document.hidden && !document.querySelector('.dlg-back')) loadRooms($('#list'), api); }, 10000);
 </script>
 </body></html>

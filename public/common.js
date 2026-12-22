@@ -159,7 +159,7 @@ const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefaul
 
 function songHtml(s, i, opts = {}) {
   const me = s.byId === userId();
-  return `<div class="song" data-id="${esc(s.id)}"${opts.drag ? ' data-qi="1"' : ''}>
+  return `<div class="song${opts.live ? ' playing' : ''}" data-id="${esc(s.id)}"${opts.drag ? ' data-qi="1"' : ''}>
     ${opts.drag ? '<div class="drag" title="ลากเพื่อเลื่อนคิว" aria-label="ลากเพื่อเลื่อนคิว"><span></span><span></span><span></span></div>' : ''}
     ${i != null ? `<div class="num ${opts.live ? 'live' : ''}">${i}</div>` : ''}
     <img src="${thumb(s.videoId)}" alt="" loading="lazy">
@@ -198,7 +198,7 @@ async function tipDialog() {
   };
   el.onclick = (e) => { const b = e.target.closest('[data-a]'); if (b) load(+b.dataset.a); };
   load(39);
-  await dialog({ title: 'เลี้ยงกาแฟทีมร้องคิว', message: 'ร้องคิวใช้ฟรี ถ้าชอบ ช่วยค่าเซิร์ฟเวอร์ได้ตามใจ ขอบคุณมากครับ', content: el, alert: true, confirmText: 'ปิด' });
+  await dialog({ title: 'เลี้ยงกาแฟทีมร้องดี', message: 'ร้องดีใช้ฟรี ถ้าชอบ ช่วยค่าเซิร์ฟเวอร์ได้ตามใจ ขอบคุณมากครับ', content: el, alert: true, confirmText: 'ปิด' });
 }
 
 // ---------- ลากเลื่อนคิว (เมาส์และนิ้ว) ----------
@@ -300,3 +300,24 @@ function flashDone(btn, text, ms = 1800) {
   btn._t = setTimeout(() => { btn.innerHTML = old; btn.classList.remove('done'); btn._t = null; }, ms);
 }
 const isPin = (v) => /^\d{6}$/.test(v);
+
+// ---------- ผลลัพธ์ของการกระทำ ----------
+// จุดสถานะการเชื่อมต่อ: เขียว = ต่ออยู่ / แดงกะพริบ = กำลังต่อใหม่
+function bindConn(socket, el) {
+  if (!el) return;
+  const set = (ok) => { el.className = 'conn ' + (ok ? 'ok' : 'bad'); el.textContent = ok ? 'ออนไลน์' : 'กำลังต่อใหม่…'; };
+  set(false);
+  socket.on('connect', () => set(true));
+  socket.on('disconnect', () => set(false));
+}
+// กะพริบแถวที่เพิ่งถูกเลื่อน (ครั้งเดียวต่อการเลื่อน)
+let _seenMove = null;
+function flashMoved(box, s) {
+  const m = s && s.lastMove;
+  if (_seenMove === null) { _seenMove = m ? m.at : 0; return; } // เพิ่งเปิดหน้า ไม่ต้องกะพริบของเก่า
+  if (!m) return;
+  if (m.at <= _seenMove) return;
+  _seenMove = m.at;
+  const row = box.querySelector(`.song[data-id="${CSS.escape(m.id)}"]`);
+  if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
+}
