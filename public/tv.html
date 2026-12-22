@@ -163,13 +163,19 @@ function render(s) {
   $('#roomName').textContent = s.name; $('#idleName').textContent = s.name; document.title = s.name + ' - จอเล่นเพลง';
   $('#qCount').textContent = s.queue.length; $('#mCount').textContent = s.members.length;
   $('#setFair').checked = s.settings.fairQueue; $('#setSkip').checked = s.settings.guestsCanSkip; $('#setMax').value = s.settings.maxPerPerson;
+  renderQueue(s);
+  syncPlayer();
+}
+
+function renderQueue(s = state) {
+  if (!s || $('#queue').classList.contains('sorting')) return; // กำลังลากอยู่ ค่อยวาดตอนปล่อย
   const np = s.nowPlaying;
   $('#queue').innerHTML =
     (np ? songHtml(np, '●', { live: true }) : '') +
     (s.queue.length ? s.queue.map((q, i) => songHtml(q, String(i + 1).padStart(2, '0'), {
+      drag: true,
       actions: `${i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>`
     })).join('') : '<div class="empty">ยังไม่มีเพลงในคิว ให้เพื่อนสแกน QR แล้วจองได้เลย</div>');
-  syncPlayer();
 }
 
 function syncPlayer() {
@@ -228,6 +234,8 @@ $('#regenBtn').onclick = async () => {
   if (!pin) return;
   socket.emit('changePin', pin, (r) => { if (r.ok) { setKey(r.pin); toast('เปลี่ยน PIN เป็น ' + r.pin + ' แล้ว', 'ok'); } else toast(r.error, 'error'); });
 };
+enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
+$('#queue').addEventListener('dragdone', () => renderQueue());
 $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) socket.emit('remove', b.dataset.del);

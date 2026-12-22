@@ -143,7 +143,8 @@ const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefaul
 
 function songHtml(s, i, opts = {}) {
   const me = s.byId === userId();
-  return `<div class="song" data-id="${esc(s.id)}">
+  return `<div class="song" data-id="${esc(s.id)}"${opts.drag ? ' data-qi="1"' : ''}>
+    ${opts.drag ? '<div class="drag" title="ลากเพื่อเลื่อนคิว" aria-label="ลากเพื่อเลื่อนคิว"><span></span><span></span><span></span></div>' : ''}
     ${i != null ? `<div class="num ${opts.live ? 'live' : ''}">${i}</div>` : ''}
     <img src="${thumb(s.videoId)}" alt="" loading="lazy">
     <div class="meta">
@@ -152,4 +153,54 @@ function songHtml(s, i, opts = {}) {
     </div>
     ${opts.actions ? `<div class="actions">${opts.actions}</div>` : ''}
   </div>`;
+}
+
+// ---------- ลากเลื่อนคิว (เมาส์และนิ้ว) ----------
+// จับที่ปุ่ม .drag ของแถว [data-qi] แล้วลาก เมื่อปล่อยจะเรียก onMove(id, ตำแหน่งใหม่นับจาก 0)
+function enableQueueDrag(box, onMove) {
+  let drag = null;
+  const rows = () => [...box.querySelectorAll('.song[data-qi]')];
+  box.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('.drag'); if (!h || drag) return;
+    const row = h.closest('.song[data-qi]'); if (!row) return;
+    e.preventDefault();
+    const list = rows();
+    drag = { row, id: row.dataset.id, from: list.indexOf(row), to: list.indexOf(row), y0: e.clientY, pid: e.pointerId,
+             mids: list.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), h: list.length > 1 ? Math.abs(list[1].getBoundingClientRect().top - list[0].getBoundingClientRect().top) : row.getBoundingClientRect().height };
+    drag.sc = box.closest('.body') || document.scrollingElement; drag.s0 = drag.sc.scrollTop;
+    h.setPointerCapture(e.pointerId);
+    row.classList.add('dragging'); box.classList.add('sorting');
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const dy = e.clientY - drag.y0 + (drag.sc.scrollTop - drag.s0); // รวมระยะที่หน้าเลื่อนระหว่างลาก
+    drag.row.style.transform = `translateY(${dy}px)`;
+    const y = drag.mids[drag.from] + dy;
+    let to = drag.mids.filter(m => m < y).length;
+    if (to > drag.from) to -= 1; // ไม่นับแถวตัวเอง
+    to = Math.max(0, Math.min(drag.mids.length - 1, to));
+    if (to !== drag.to) {
+      drag.to = to;
+      rows().forEach((r, i) => {
+        if (r === drag.row) return;
+        let shift = 0;
+        if (drag.from < to && i > drag.from && i <= to) shift = -drag.h;
+        if (drag.from > to && i >= to && i < drag.from) shift = drag.h;
+        r.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+    }
+    // เลื่อนหน้าจออัตโนมัติเมื่อลากไปใกล้ขอบ
+    const edge = 60, vh = window.innerHeight;
+    if (e.clientY < edge) drag.sc.scrollBy(0, -12); else if (e.clientY > vh - edge) drag.sc.scrollBy(0, 12);
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const { id, from, to } = drag; drag = null;
+    rows().forEach(r => { r.style.transform = ''; r.classList.remove('dragging'); });
+    box.classList.remove('sorting');
+    if (to !== from) onMove(id, to);
+    box.dispatchEvent(new Event('dragdone')); // ให้หน้าวาดคิวล่าสุดที่อาจมาระหว่างลาก
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
 }

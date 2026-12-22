@@ -105,11 +105,11 @@ export class Room extends DurableObject {
         return this.broadcast();
       }
       case 'pin': { // ดันเพลงขึ้นเป็นเพลงถัดไป
-        if (!canControl) return;
-        const s = room.queue.find(x => x.id === d); if (!s) return;
-        room.queue.forEach(x => { x.pinned = false; });
-        s.pinned = true;
-        this.reorderQueue();
+        if (!canControl || !this.moveSong(d, 0)) return;
+        return this.broadcast();
+      }
+      case 'move': { // ลากเลื่อนคิว: { id, to } (หัวหน้าห้องหรือจอเล่นเพลง)
+        if (!canControl || !d || !this.moveSong(d.id, d.to)) return;
         return this.broadcast();
       }
       case 'skip': {
@@ -126,9 +126,10 @@ export class Room extends DurableObject {
       }
       case 'control': { // หยุด/เล่น/เริ่มใหม่ ส่งต่อไปที่จอทีวี
         const own = room.nowPlaying && room.nowPlaying.byId === me.userId;
+        // สลับจอใหญ่: ทุกคนในห้องกดได้ / หยุด เล่น เริ่มใหม่: เฉพาะหัวหน้าห้องหรือคนที่กำลังร้อง
+        if (d === 'bigscreen') return this.sendAll({ t: 'control', d });
         if (!canControl && !own) return;
-        if (d === 'bigscreen' && !canControl) return; // สลับจอใหญ่ได้เฉพาะหัวหน้าห้อง
-        if (['pause', 'play', 'restart', 'bigscreen'].includes(d)) this.sendAll({ t: 'control', d });
+        if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d });
         return;
       }
       case 'settings': {
@@ -177,9 +178,25 @@ export class Room extends DurableObject {
   // ---------- คิวแบบผลัดกันร้อง ----------
   // ทุกคนได้ร้องคนละเพลงวนเป็นรอบ เพลงแรกของทุกคนมาก่อนเพลงที่สองของใครก็ตาม
   // คนที่เพิ่งได้ร้อง จะไปอยู่ท้ายรอบ ไม่ต้องแย่งกันกด
+  // เลื่อนเพลงไปตำแหน่ง to แล้วล็อกลำดับตั้งแต่บนสุดถึงเพลงที่ถูกจัดเอง
+  // เพลงที่อยู่ใต้ส่วนที่ล็อก (และเพลงที่จองเข้ามาใหม่) ยังจัดแบบผลัดกันร้องตามปกติ
+  moveSong(id, to) {
+    const room = this.room;
+    const from = room.queue.findIndex(x => x.id === id);
+    if (from < 0) return false;
+    to = Math.max(0, Math.min(room.queue.length - 1, Number(to) | 0));
+    const [s] = room.queue.splice(from, 1);
+    room.queue.splice(to, 0, s);
+    let last = to;
+    room.queue.forEach((x, i) => { if (x.pinned) last = Math.max(last, i); });
+    room.queue.forEach((x, i) => { x.pinned = i <= last ? i + 1 : false; });
+    this.reorderQueue();
+    return true;
+  }
+
   reorderQueue() {
     const room = this.room;
-    const pinned = room.queue.filter(s => s.pinned);
+    const pinned = room.queue.filter(s => s.pinned).sort((a, b) => Number(a.pinned) - Number(b.pinned));
     const rest = room.queue.filter(s => !s.pinned).sort((a, b) => a.addedAt - b.addedAt);
     if (!room.settings.fairQueue) { room.queue = [...pinned, ...rest]; return; }
     const lastSang = room.lastSang || {};

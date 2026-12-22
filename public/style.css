@@ -91,3 +91,11 @@ label.switch{display:flex;justify-content:space-between;align-items:center;gap:1
 input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);margin-right:6px;animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
+
+/* ลากเลื่อนคิว */
+.song .drag{flex:none;width:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:3px;cursor:grab;touch-action:none;padding:0 2px;margin-right:-4px}
+.song .drag span{display:block;height:2px;border-radius:1px;background:var(--muted);opacity:.7}
+.song .drag:hover span{opacity:1;background:var(--text)}
+.sorting{user-select:none;-webkit-user-select:none}
+.sorting .song{transition:transform .15s}
+.sorting .song.dragging{transition:none;position:relative;z-index:5;background:var(--panel2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:grabbing}
