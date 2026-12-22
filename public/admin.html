@@ -8,29 +8,47 @@
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{color:var(--muted);font-weight:500;font-size:.8rem}
-td.amt{font-family:var(--mono);color:var(--accent-text);font-size:1.05rem}
-.wrap{max-width:980px}
+.anav{display:flex;align-items:center;gap:28px;padding:0 40px;height:72px;border-bottom:1px solid var(--line)}
+.anav .tabs{border:0;align-self:stretch;align-items:stretch}
+.anav .tabs button{margin-right:28px;font-size:var(--fs-md)}
+.anav .sp{flex:1}
+.anav .upd{font-size:15px}
+.abody{padding:0 40px 48px;max-width:1360px}
+.lead{font-size:var(--fs-sm);margin:28px 0 20px}
+.login{display:flex;flex-direction:column;min-height:100vh;max-width:420px;margin:0 auto;padding:14px 20px 28px}
+.login .sp{flex:1}
+.spform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px;padding:20px;border:1px solid var(--line);background:var(--panel)}
+.spform select,.spform input[type=date]{height:52px;padding:0 12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--edge);color:var(--text)}
+@media (max-width:760px){.anav{padding:0 16px;gap:12px;height:auto;flex-wrap:wrap;padding-top:10px}.anav .tabs{order:3;width:100%;overflow-x:auto}.anav .upd{display:none}.abody{padding:0 16px 40px}.spform{grid-template-columns:1fr}}
 </style>
 </head><body>
-<div class="wrap">
-  <div class="row" style="justify-content:space-between">
-    <div class="logo">ร้องดี <span class="tag">ADMIN</span></div>
-    <div class="row" style="gap:6px;flex:none"><button class="themebtn" id="themeBtn"></button><button class="btn small ghost" id="logout">ออกจากระบบ</button></div>
-  </div>
-  <p class="muted" style="margin-top:10px">ดูห้องที่เปิดอยู่ และตรวจยอดเงินพร้อมเพย์ให้ตรงกับรายการ (รวมเศษสตางค์) แล้วกดยืนยัน ห้องจะได้ Party Pass ทันที</p>
-
-  <div class="tabs" id="tabs">
-    <button data-s="rooms" class="on">ห้อง</button>
-    <button data-s="pending">รอยืนยัน</button>
-    <button data-s="paid">จ่ายแล้ว</button>
-    <button data-s="expired">หมดเวลา</button>
-    <button data-s="sponsors">ผู้สนับสนุน</button>
-    <button data-s="stats">สถิติ</button>
-  </div>
-  <div id="list"><div class="spinner"></div></div>
+<div class="login hidden" id="loginPage">
+  <div class="logo">ร้องดี</div>
+  <div class="sp"></div>
+  <h1 style="font-size:34px">แอดมิน</h1>
+  <form id="loginForm" novalidate>
+    <label class="field-label" for="tokenIn">รหัส ADMIN_TOKEN</label>
+    <input type="password" id="tokenIn" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn big" style="margin-top:16px">เข้าสู่ระบบ</button>
+    <div class="muted" style="font-size:var(--fs-xs);margin-top:12px">เครื่องนี้จะจำรหัสไว้จนกว่าจะออกจากระบบ</div>
+  </form>
+</div>
+<div id="adminApp" class="hidden">
+  <nav class="anav">
+    <div class="logo">ร้องดี</div>
+    <div class="tabs" id="tabs">
+      <button data-s="rooms" class="on">ห้อง</button>
+      <button data-s="orders">คำสั่งซื้อ<span class="count hidden" id="pendingCount"></span></button>
+      <button data-s="sponsors">ผู้สนับสนุน</button>
+      <button data-s="stats">สถิติ</button>
+    </div>
+    <div class="sp"></div>
+    <span class="conn ok upd">อัปเดตทุก 10 วินาที</span>
+    <button class="themebtn" id="themeBtn"></button>
+    <button class="btn ghost small" id="logout">ออกจากระบบ</button>
+  </nav>
+  <div class="abody"><div id="list"><div class="spinner"></div></div></div>
 </div>
 <script src="/common.js"></script>
 <script src="/admin-rooms.js"></script>
@@ -40,34 +58,59 @@ let tab = 'rooms';
 const api = (path, opt = {}) => fetch(path, { ...opt, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, ...(opt.headers || {}) } });
 const fmtTime = (t) => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-';
 
-async function login() {
-  const t = await dialog({ title: 'เข้าหลังบ้าน', message: 'ใส่ ADMIN_TOKEN ที่ตั้งไว้ใน Cloudflare', input: { placeholder: 'ADMIN_TOKEN' }, confirmText: 'เข้าสู่ระบบ' });
-  if (!t) return;
-  token = t; localStorage.setItem('rq_admin', t); load();
+function login(bad) {
+  $('#adminApp').classList.add('hidden'); $('#loginPage').classList.remove('hidden');
+  $('#loginErr').innerHTML = bad ? icon('warn') + '<div>รหัสไม่ถูกต้อง ลองใหม่</div>' : '';
+  $('#tokenIn').classList.toggle('bad', !!bad);
+  setTimeout(() => $('#tokenIn').focus(), 50);
 }
+$('#loginForm').onsubmit = (e) => {
+  e.preventDefault(); const t = $('#tokenIn').value.trim(); if (!t) return;
+  token = t; localStorage.setItem('rq_admin', t); load();
+};
+$('#tokenIn').addEventListener('input', () => { $('#tokenIn').classList.remove('bad'); $('#loginErr').innerHTML = ''; });
+readyForm($('#loginForm'), () => $('#tokenIn').value.trim().length > 0);
+const authFail = () => { token = ''; localStorage.removeItem('rq_admin'); login(true); };
 
 async function load() {
   if (!token) return login();
+  $('#loginPage').classList.add('hidden'); $('#adminApp').classList.remove('hidden');
+  refreshPending();
   $('#list').innerHTML = '<div class="spinner"></div>';
-  if (tab === 'rooms') return loadRooms($('#list'), api, () => { token = ''; localStorage.removeItem('rq_admin'); toast('ADMIN_TOKEN ไม่ถูกต้อง', 'error'); login(); });
+  if (tab === 'rooms') return loadRooms($('#list'), api, authFail);
   if (tab === 'stats') return loadStats();
   if (tab === 'sponsors') return loadSponsors();
-  const r = await api('/api/admin/orders?status=' + tab);
-  if (r.status === 401) { token = ''; localStorage.removeItem('rq_admin'); toast('ADMIN_TOKEN ไม่ถูกต้อง', 'error'); return login(); }
-  const j = await r.json();
-  if (!r.ok) { $('#list').innerHTML = `<div class="empty">${esc(j.error)}</div>`; return; }
-  if (!j.orders.length) { $('#list').innerHTML = '<div class="empty">ไม่มีรายการ</div>'; return; }
-  $('#list').innerHTML = `<table><tr><th>ยอด</th><th>ห้อง</th><th>เลขที่</th><th>สร้างเมื่อ</th><th>${tab === 'paid' ? 'จ่ายเมื่อ / อ้างอิง' : 'หมดเวลา'}</th><th></th></tr>` +
-    j.orders.map(o => `<tr>
-      <td class="amt">฿${esc(o.amount)}</td>
-      <td>${esc(o.roomName || o.roomId)}</td>
-      <td class="muted" style="font-family:var(--mono);font-size:.8rem">${esc(o.id)}</td>
-      <td>${fmtTime(o.createdAt)}</td>
-      <td>${tab === 'paid' ? fmtTime(o.paidAt) + (o.ref ? '<br><span class="muted">' + esc(o.ref) + '</span>' : '') : fmtTime(o.expiresAt)}</td>
-      <td style="text-align:right;white-space:nowrap">${tab !== 'paid'
-        ? `<button class="btn small" data-ok="${esc(o.id)}" data-amt="${esc(o.amount)}">ยืนยันเงินเข้า</button> <button class="btn small ghost" data-cancel="${esc(o.id)}">ยกเลิก</button>`
-        : `<button class="btn small ghost danger" data-refund="${esc(o.id)}">คืนเงินแล้ว</button>`}</td>
-    </tr>`).join('') + '</table>';
+  return loadOrders();
+}
+
+async function fetchOrders(status) {
+  const r = await api('/api/admin/orders?status=' + status);
+  if (r.status === 401) { authFail(); return null; }
+  const j = await r.json().catch(() => ({}));
+  return (j.orders || []).map(o => ({ ...o, status }));
+}
+async function refreshPending() {
+  const p = await fetchOrders('pending'); if (!p) return;
+  $('#pendingCount').textContent = p.length; $('#pendingCount').classList.toggle('hidden', !p.length);
+}
+async function loadOrders() {
+  const lists = await Promise.all(['pending', 'paid', 'expired'].map(fetchOrders));
+  if (lists.some(l => !l)) return;
+  const all = lists.flat().sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.createdAt - a.createdAt);
+  const now = Date.now();
+  const ST = { pending: ['wait', 'restart', 'รอชำระ'], paid: ['ok', 'check', 'ชำระแล้ว'], expired: ['idle', 'x', 'หมดอายุ'] };
+  $('#list').innerHTML = '<p class="lead">เทียบยอดในแอปธนาคารให้ตรงทุกสตางค์ก่อนอนุมัติ ห้องจะเป็น Party Pass ทันที</p>' + (all.length ? `<table class="atable"><thead><tr><th>สถานะ</th><th>ห้อง</th><th>ยอดโอน</th><th>สั่งเมื่อ</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>` +
+    all.map(o => {
+      const [cls, ic, label] = ST[o.status];
+      const note = o.status === 'pending' ? `เหลือ ${Math.max(0, Math.round((o.expiresAt - now) / 60000))} นาที`
+        : o.status === 'paid' ? `จ่ายเมื่อ ${shortTime(o.paidAt, now) === hm(o.paidAt) ? hm(o.paidAt) : shortTime(o.paidAt, now) + ' ' + hm(o.paidAt)}${o.ref ? ' · ' + esc(o.ref) : ''}` : 'ไม่ได้โอนในเวลา';
+      return `<tr><td><span class="astatus ${cls}">${icon(ic)}${label}</span></td>
+        <td><div class="rname">${esc(o.roomName || o.roomId)}</div><div class="rpin" style="font-size:13px">${esc(o.id)}</div></td>
+        <td class="amt">฿${esc(o.amount)}</td><td>${hm(o.createdAt)}</td><td class="muted">${note}</td>
+        <td style="text-align:right;white-space:nowrap">${o.status === 'pending'
+          ? `<button class="btn ghost small" data-cancel="${esc(o.id)}">ยกเลิก</button> <button class="btn small" data-ok="${esc(o.id)}" data-amt="${esc(o.amount)}">${icon('check')}อนุมัติ</button>`
+          : o.status === 'paid' ? `<button class="btn small danger" data-refund="${esc(o.id)}">คืนเงินแล้ว</button>` : ''}</td></tr>`;
+    }).join('') + '</tbody></table>' : '<div class="empty"><p>ยังไม่มีคำสั่งซื้อ</p></div>');
 }
 
 async function loadStats() {
@@ -75,8 +118,8 @@ async function loadStats() {
   const days = {};
   for (const s of j.stats || []) (days[s.day] = days[s.day] || {})[s.metric] = s.value;
   const rows = Object.entries(days);
-  if (!rows.length) { $('#list').innerHTML = '<div class="empty">ยังไม่มีสถิติ</div>'; return; }
-  $('#list').innerHTML = `<table><tr><th>วัน</th><th>ห้องที่สร้าง</th><th>ค้นผ่าน YouTube API</th><th>Pass ที่ขายได้</th><th>รายได้</th></tr>` +
+  if (!rows.length) { $('#list').innerHTML = '<div class="empty"><p>ยังไม่มีสถิติ</p></div>'; return; }
+  $('#list').innerHTML = `<table class="atable" style="margin-top:24px"><tr><th>วัน</th><th>ห้องที่สร้าง</th><th>ค้นผ่าน YouTube API</th><th>Pass ที่ขายได้</th><th>รายได้</th></tr>` +
     rows.map(([d, m]) => `<tr><td>${esc(d)}</td><td>${m.rooms_created || 0}</td><td>${m.searches_api || 0} / 100</td><td>${m.passes_sold || 0}</td><td class="amt">฿${((m.revenue_satang || 0) / 100).toFixed(2)}</td></tr>`).join('') + '</table>';
 }
 
@@ -85,27 +128,27 @@ let sponsors = [];
 async function loadSponsors() {
   const r = await api('/api/admin/sponsors'); const j = await r.json();
   sponsors = j.sponsors || [];
-  $('#list').innerHTML = `<p class="muted" style="font-size:.85rem">แสดงบนหน้ามือถือ (ใต้ผลค้นหา) และหน้าแรกเท่านั้น ไม่แสดงบนจอวิดีโอ ตามกฎ YouTube ลิงก์ affiliate เช่น Shopee/Lazada ใส่ป้ายว่า "ลิงก์แนะนำ"</p>
-    <form id="spForm" class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 18px">
+  $('#list').innerHTML = `<p class="lead muted">แสดงบนหน้ามือถือ (ใต้ผลค้นหา) และหน้าแรกเท่านั้น ไม่แสดงบนจอวิดีโอ ตามกฎ YouTube ลิงก์ affiliate เช่น Shopee/Lazada ใส่ป้ายว่า "ลิงก์แนะนำ"</p>
+    <form id="spForm" class="spform">
       <input type="hidden" name="id">
       <input type="text" name="title" placeholder="ชื่อร้าน/สินค้า เช่น ไมค์ไร้สาย 2 ตัว" required>
       <input type="text" name="url" placeholder="ลิงก์ปลายทาง https://..." required>
       <input type="text" name="body" placeholder="ข้อความสั้น ๆ (ไม่ใส่ก็ได้)">
       <input type="text" name="image" placeholder="ลิงก์รูป https://... (ไม่ใส่ก็ได้)">
       <input type="text" name="label" placeholder="ป้าย เช่น ผู้สนับสนุน / ลิงก์แนะนำ">
-      <div class="row"><select name="placement" style="flex:1;padding:11px;border-radius:6px;background:var(--field);border:1px solid var(--line)">
+      <div class="row"><select name="placement" style="flex:1">
         <option value="all">มือถือ + หน้าแรก</option><option value="remote">เฉพาะมือถือในห้อง</option><option value="home">เฉพาะหน้าแรก</option></select>
         <input type="number" name="weight" min="1" max="10" value="1" title="น้ำหนัก (สุ่มขึ้นบ่อยแค่ไหน)" style="width:80px"></div>
-      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">เริ่ม</span><input type="date" name="startsAt" style="flex:1;padding:10px;border-radius:6px;background:var(--field);border:1px solid var(--line)"></div>
-      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">สิ้นสุด</span><input type="date" name="endsAt" style="flex:1;padding:10px;border-radius:6px;background:var(--field);border:1px solid var(--line)"></div>
+      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">เริ่ม</span><input type="date" name="startsAt" style="flex:1"></div>
+      <div class="row"><span class="muted" style="font-size:.8rem;white-space:nowrap">สิ้นสุด</span><input type="date" name="endsAt" style="flex:1"></div>
       <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end"><button type="reset" class="btn ghost">ล้าง</button><button class="btn">บันทึก</button></div>
-    </form>` + (sponsors.length ? `<table><tr><th>ชื่อ</th><th>ที่แสดง</th><th>เห็น</th><th>คลิก</th><th>สถานะ</th><th></th></tr>` + sponsors.map(s => `<tr>
+    </form>` + (sponsors.length ? `<table class="atable"><tr><th>ชื่อ</th><th>ที่แสดง</th><th>เห็น</th><th>คลิก</th><th>สถานะ</th><th></th></tr>` + sponsors.map(s => `<tr>
       <td><b>${esc(s.title)}</b><br><span class="muted" style="font-size:.8rem">${esc(s.label)} · ${esc(s.url).slice(0, 50)}</span></td>
       <td>${{ all: 'ทั้งหมด', remote: 'มือถือ', home: 'หน้าแรก' }[s.placement] || esc(s.placement)}</td>
       <td>${s.views}</td><td>${s.clicks}${s.views ? ` <span class="muted">(${(s.clicks / s.views * 100).toFixed(1)}%)</span>` : ''}</td>
       <td>${s.active ? '<span style="color:var(--ok)">เปิด</span>' : '<span class="muted">ปิด</span>'}</td>
       <td style="text-align:right;white-space:nowrap"><button class="btn small ghost" data-edit="${esc(s.id)}">แก้</button> <button class="btn small ghost" data-toggle="${esc(s.id)}">${s.active ? 'ปิด' : 'เปิด'}</button> <button class="btn small ghost danger" data-del="${esc(s.id)}">ลบ</button></td>
-    </tr>`).join('') + '</table>' : '<div class="empty">ยังไม่มีผู้สนับสนุน</div>');
+    </tr>`).join('') + '</table>' : '<div class="empty"><p>ยังไม่มีผู้สนับสนุน</p></div>');
   readyForm($('#spForm'), () => $('#spForm').elements.title.value.trim() && /^https:\/\/\S+$/.test($('#spForm').elements.url.value.trim()));
   markInput($('#spForm').elements.url, (v) => /^https:\/\/\S+$/.test(v));
   $('#spForm').onsubmit = async (e) => {
@@ -153,9 +196,9 @@ $('#tabs').onclick = (e) => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   load();
 };
-$('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; login(); };
+$('#logout').onclick = () => { localStorage.removeItem('rq_admin'); token = ''; $('#tokenIn').value = ''; login(); };
 load();
-setInterval(() => tab === 'pending' && token && load(), 30000);
+setInterval(() => { if (!token || document.hidden || document.querySelector('.dlg-back')) return; tab === 'orders' ? loadOrders() : refreshPending(); }, 30000);
 setupThemeButton($('#themeBtn'));
 // แท็บห้อง: ปิดห้องได้ และอัปเดตทุก 10 วินาที
 bindRoomClose($('#list'), api, () => tab === 'rooms' && load());

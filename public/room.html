@@ -1,200 +1,491 @@
 <!doctype html>
 <html lang="th"><head>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("k_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>จองเพลง - ร้องดี (RongD)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
-.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 0}
-.npcard{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-left:3px solid var(--live);background:var(--panel);border-radius:6px;padding:10px 12px}
-.npcard img{width:72px;height:40px;border-radius:3px;object-fit:cover}
-.npcard .t{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.overlay{position:fixed;inset:0;background:#121110f5;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
-.added{background:transparent!important;border-color:var(--ok)!important;color:var(--ok)!important}
-.turn{border:1px solid var(--accent);color:var(--accent-text);border-radius:6px;padding:10px 14px;margin:4px 0 8px;font-weight:600}
-#who{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+html,body{height:100%}
+.app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:640px;margin:0 auto}
+.head{display:flex;align-items:center;gap:8px;padding:12px 16px 10px;flex:none}
+.head .nm{font-size:20px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .st{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap;overflow:hidden}
+.now{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 16px;flex:none}
+.now .np{display:flex;align-items:center;gap:12px}
+.now .np img,.now .np .ph{width:96px;height:54px;object-fit:cover;display:block;flex:none;background:#000}
+.now .np .ph{background:var(--panel2);display:grid;place-items:center;color:var(--muted)}
+.now .who{display:flex;align-items:center;gap:7px;font-size:var(--fs-xs);font-weight:600;color:var(--live-text)}
+.now .who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .t{font-size:var(--fs-md);font-weight:600;line-height:1.5}
+.now .t2{font-size:var(--fs-xs);color:var(--muted)}
+.ctl3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ctlrow{display:flex;gap:8px;margin-top:10px}
+.ctlrow .btn-group{flex:1.35}
+.ctlrow .btn-group .btn{background:var(--panel2);border-color:var(--edge);color:var(--text)}
+.ctlrow .btn-group .vm{flex:1;font-family:var(--mono);padding:0 6px}
+.ctlrow .btn-group .vb{width:52px;padding:0}
+.ctlrow #bigBtn{flex:1;padding:0 8px}
+.dim .btn-group .btn{color:var(--muted)}
+.now .notice{margin-top:10px}
+.main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.sbar{padding:14px 16px 0}
+.sopts{display:flex;justify-content:space-between;align-items:center;font-size:15px;min-height:44px}
+.sopts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#limitInfo.full{color:var(--danger);font-weight:600}
+.pad{padding:0 24px}
+.qhead{display:flex;justify-content:space-between;padding:14px 16px 8px;font-size:15px;color:var(--muted)}
+.qhead b{font-family:var(--mono);color:var(--text)}
+.mybar{flex:none;display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 16px;background:var(--accent);color:var(--accent-ink);border:0;width:100%;text-align:left}
+.mybar .n{font-family:var(--mono);font-size:38px;font-weight:700;line-height:1;flex:none}
+.mybar .tx{flex:1;min-width:0}
+.mybar .tx b{display:block;font-size:var(--fs-sm);font-weight:700;line-height:1.35}
+.mybar .tx small{display:block;font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mybar.none{background:var(--panel2);color:var(--muted);min-height:56px}
+.mybar.none .tx b{font-weight:400;font-size:15px}
+.mybar.soft{background:var(--panel2);color:var(--text)}
+.mybar.soft .n{font-size:26px;color:var(--accent-text)}
+.mybar.soft .tx b{font-weight:400;font-size:15px}
+.tabbar{flex:none;display:grid;grid-template-columns:1fr 1fr;background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{border:0;background:none;color:var(--muted);min-height:58px;font-size:var(--fs-md);font-weight:400;display:flex;align-items:center;justify-content:center;gap:8px;border-top:3px solid transparent}
+.tabbar button.on{color:var(--text);font-weight:700;border-top-color:transparent;box-shadow:inset 0 -3px 0 var(--accent)}
+.tabbar .mono{font-weight:500}
+/* ถึงตาเราร้อง */
+.turn{flex:1;min-height:0;background:var(--accent);color:var(--accent-ink);display:flex;flex-direction:column;padding:28px 20px 24px;overflow:auto}
+.turn h1{font-size:54px;line-height:1.3;margin:0}
+.turn .tt{font-size:24px;font-weight:700;margin-top:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn .tm{display:flex;justify-content:space-between;font-family:var(--mono);font-size:15px;margin-top:22px}
+.turn .pb{height:12px;border:2px solid var(--accent-ink);margin-top:8px}
+.turn .pb i{display:block;height:100%;background:var(--accent-ink);width:0}
+.turn .btn{background:transparent;border:2px solid var(--accent-ink);color:var(--accent-ink);min-height:56px}
+.turn .ctl3 .btn{flex-direction:column;gap:2px;font-size:var(--fs-sm)}
+.turn .btn-group .btn{min-height:56px}
+.turn .btn-group .btn+.btn{border-left:0}
+.turn .grow{flex:1}
+/* หน้าใส่ชื่อ / ห้องปิด */
+.gate{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:480px;margin:0 auto;padding:14px 20px 28px}
+.gate .sp{flex:1}
+.gate h1{font-size:34px;margin:4px 0 6px}
+.gate p{color:var(--muted);line-height:1.6;margin:0 0 24px}
 </style>
 </head><body>
-<div class="wrap" style="padding-top:0">
-  <div class="top">
-    <div class="row" style="justify-content:space-between">
-      <div style="min-width:0"><div style="font-weight:700;font-size:1.2rem;line-height:1.2" id="roomName">...</div>
-        <div class="muted" style="font-size:.8rem;margin-top:2px"><span id="who"></span> · ในห้อง <span id="mCount">0</span> คน · <span id="conn" class="conn"></span></div></div>
-      <div class="row" style="gap:6px;flex:none"><button class="themebtn" id="themeBtn"></button><a href="/" class="btn small ghost">ออก</a></div>
+
+<!-- ใส่ชื่อก่อนเข้าห้อง -->
+<div class="gate hidden" id="namePage">
+  <div class="topbar"><div class="logo">ร้องดี</div><button class="themebtn" data-theme-btn></button></div>
+  <div class="sp"></div>
+  <div class="muted" style="font-size:15px">คุณกำลังเข้าห้อง</div>
+  <h1 id="gateRoom">…</h1>
+  <div class="conn ok" id="gatePeople" style="margin-bottom:28px"></div>
+  <form id="nameForm" novalidate>
+    <label class="field-label" for="nameInput">ชื่อที่จะโชว์บนจอ</label>
+    <input type="text" id="nameInput" maxlength="30" placeholder="ชื่อเล่นของคุณ" autocomplete="nickname" style="height:56px;font-size:22px;font-weight:600">
+    <button class="btn big" style="margin-top:16px">เข้าไปจองเพลง</button>
+    <div class="muted" style="text-align:center;font-size:var(--fs-xs);margin-top:12px">ครั้งหน้าจำชื่อให้ ไม่ต้องพิมพ์ใหม่</div>
+  </form>
+</div>
+
+<!-- ห้องปิดหรือเข้าไม่ได้ -->
+<div class="gate hidden" id="gonePage">
+  <div class="topbar"><div class="logo">ร้องดี</div></div>
+  <div class="sp"></div>
+  <h1 id="goneTitle">ห้องนี้ปิดไปแล้ว</h1>
+  <p id="goneMsg">เจ้าของอาจลบห้องหรือเปลี่ยน PIN ดู PIN ล่าสุดบนจอทีวี แล้วใส่ใหม่</p>
+  <form id="goneForm" novalidate>
+    <label class="field-label" for="goneKey">PIN 6 หลัก</label>
+    <input type="text" id="goneKey" class="key pinbig-input" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="off">
+    <div class="err" id="goneErr"></div>
+    <button class="btn big" style="margin-top:12px">เข้าห้อง</button>
+    <a class="btn ghost big" href="/" style="margin-top:12px">กลับหน้าแรก</a>
+  </form>
+</div>
+
+<div class="app hidden" id="app">
+  <div class="head">
+    <div style="flex:1;min-width:0">
+      <div class="nm" id="roomName">…</div>
+      <div class="st"><span id="conn" class="conn"></span><span>· <span id="who"></span> · <span class="mono" id="mCount">0</span> คน</span></div>
     </div>
-    <div class="npcard" id="npcard" style="margin-top:10px"></div>
-    <div class="row" id="hostbar" style="margin-top:8px;gap:6px">
-      <span class="label" style="flex:1">ควบคุมจอเล่นเพลง</span>
-      <div class="vol" title="ระดับเสียงของจอเล่นเพลง">
-        <button class="btn small ghost icon" data-tv="volDown" aria-label="ลดเสียง">−</button>
-        <button class="btn small ghost volnum" data-tv="mute" id="volNum" aria-label="ปิด/เปิดเสียง">เสียง</button>
-        <button class="btn small ghost icon" data-tv="volUp" aria-label="เพิ่มเสียง">+</button>
+    <button class="themebtn" data-theme-btn></button>
+    <a href="/" class="btn ghost small">ออก</a>
+  </div>
+  <div class="banner hidden" id="offBanner"><b>เน็ตหลุด กำลังต่อใหม่เอง</b>คิวที่จองไว้ไม่หาย เปิดหน้านี้ทิ้งไว้ได้เลย</div>
+
+  <div class="now" id="now">
+    <div class="np" id="np"></div>
+    <div class="ctl3 hidden" id="ctl3">
+      <button class="btn soft" data-ctrl="pause">${icon('pause')}หยุด</button>
+      <button class="btn soft" data-ctrl="restart">ใหม่</button>
+      <button class="btn soft" data-ctrl="skip">ข้าม</button>
+    </div>
+    <div class="ctlrow" id="ctlrow">
+      <div class="btn-group">
+        <button class="btn vb" data-tv="volDown" aria-label="ลดเสียง"></button>
+        <button class="btn vm" data-tv="mute" id="volNum" aria-label="ปิดหรือเปิดเสียง">–</button>
+        <button class="btn vb" data-tv="volUp" aria-label="เพิ่มเสียง"></button>
       </div>
-      <button class="btn small ghost" data-tv="bigscreen">สลับจอใหญ่</button>
+      <button class="btn ghost" data-tv="bigscreen" id="bigBtn">จอใหญ่</button>
     </div>
-    <div class="tabs">
-      <button data-tab="search" class="on">ค้นหาเพลง</button>
-      <button data-tab="queue">คิว <span id="qCount" style="font-family:var(--mono);font-weight:500">0</span></button>
+    <div class="notice hidden" id="tvNotice"></div>
+  </div>
+
+  <div class="turn hidden" id="turn">
+    <h1>ตาคุณ<br>ร้องแล้ว</h1>
+    <div class="tt" id="turnTitle"></div>
+    <div class="tm"><span id="turnPos">0:00</span><span id="turnDur"></span></div>
+    <div class="pb"><i id="turnBar"></i></div>
+    <div class="grow"></div>
+    <div class="ctl3">
+      <button class="btn" data-ctrl="pause"></button>
+      <button class="btn" data-ctrl="restart"></button>
+      <button class="btn" data-ctrl="skip"></button>
+    </div>
+    <div class="btn-group" style="margin-top:10px">
+      <button class="btn vb" data-tv="volDown" aria-label="ลดเสียง" style="width:72px"></button>
+      <button class="btn" data-tv="mute" id="turnVol" style="flex:1;font-family:var(--mono)">–</button>
+      <button class="btn vb" data-tv="volUp" aria-label="เพิ่มเสียง" style="width:72px"></button>
     </div>
   </div>
 
-  <section id="tab-search">
-    <form id="searchForm" class="row">
-      <input type="text" id="q" placeholder="ชื่อเพลง / ศิลปิน หรือวางลิงก์ YouTube" autocomplete="off" enterkeyhint="search">
-      <button class="btn">ค้นหา</button>
-    </form>
-    <div class="row" style="justify-content:space-between;margin:10px 0 4px;font-size:.85rem">
-      <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="karaokeOnly" checked> เฉพาะคาราโอเกะ</label>
-      <span class="muted" id="limitInfo"></span>
-    </div>
-    <div id="results"><div class="empty">พิมพ์ชื่อเพลงที่อยากร้อง แล้วกดจองเข้าคิวได้เลย</div></div>
-    <div id="sponsor"></div>
-    <div class="muted" style="font-size:.8rem;text-align:center;margin:18px 0 8px" id="tipRow">ร้องดีใช้ฟรี · <button class="tiplink" id="tipBtn">เลี้ยงกาแฟทีมงาน</button></div>
-  </section>
+  <div class="main scroll" id="main">
+    <section id="tab-search">
+      <div class="sbar">
+        <form id="searchForm" class="searchbox" novalidate role="search">
+          <span data-icon="search"></span>
+          <input type="search" id="q" placeholder="ชื่อเพลง ศิลปิน หรือลิงก์ YouTube" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาเพลง">
+          <button type="button" class="clear hidden" id="qClear" aria-label="ล้างคำค้น"></button>
+        </form>
+        <div class="sopts">
+          <label><input type="checkbox" id="karaokeOnly" checked> เฉพาะคาราโอเกะ</label>
+          <span class="muted" id="limitInfo"></span>
+        </div>
+      </div>
+      <div id="results"></div>
+      <div id="sponsor"></div>
+      <div class="muted" style="font-size:var(--fs-xs);text-align:center;margin:8px 0 16px" id="tipRow">ร้องดีใช้ฟรี · <button class="tiplink" id="tipBtn">เลี้ยงกาแฟทีมงาน</button></div>
+    </section>
+    <section id="tab-queue" class="hidden">
+      <div id="queue"></div>
+    </section>
+  </div>
 
-  <section id="tab-queue" class="hidden">
-    <div id="queue"></div>
-  </section>
-</div>
-
-<div class="overlay hidden" id="nameBox">
-  <form class="dlg" style="transform:none" id="nameForm">
-    <h3 id="nameTitle">ชื่อเล่นของคุณ</h3>
-    <p class="muted" style="font-size:.9rem;margin-top:-4px">จะขึ้นบนจอตอนถึงคิวคุณร้อง</p>
-    <input type="text" id="nameInput" maxlength="30" placeholder="ชื่อเล่นของคุณ" required>
-    <button class="btn" style="width:100%;margin-top:14px">เข้าห้อง</button>
-  </form>
+  <button class="mybar none" id="mybar"></button>
+  <nav class="tabbar">
+    <button data-tab="search" class="on">${icon('search')}ค้นหาเพลง</button>
+    <button data-tab="queue">${icon('list')}คิว <span class="mono" id="qCount">0</span></button>
+  </nav>
 </div>
 
 <script src="/common.js"></script>
 <script>
+// ใส่ไอคอนในปุ่มที่เขียน ${icon(..)} ไว้ในตัว HTML
+document.querySelectorAll('button').forEach(b => { if (b.innerHTML.includes('${icon(')) b.innerHTML = b.innerHTML.replace(/\$\{icon\('(\w+)'\)\}/g, (_, n) => icon(n)); });
+document.querySelectorAll('[data-tv="volDown"]').forEach(b => b.innerHTML = icon('minus'));
+document.querySelectorAll('[data-tv="volUp"]').forEach(b => b.innerHTML = icon('plus'));
+$('#qClear').innerHTML = icon('x');
+const CTRL = { pause: ['pause', 'หยุด'], play: ['play', 'เล่นต่อ'], restart: ['restart', 'เริ่มใหม่'], skip: ['skip', 'ข้าม'] };
+$('#turn').querySelectorAll('[data-ctrl]').forEach(b => b.innerHTML = icon(CTRL[b.dataset.ctrl][0]) + CTRL[b.dataset.ctrl][1]);
+$('#ctl3').querySelectorAll('[data-ctrl]').forEach(b => b.innerHTML = icon(CTRL[b.dataset.ctrl][0]) + (b.dataset.ctrl === 'restart' ? 'ใหม่' : CTRL[b.dataset.ctrl][1]));
+document.querySelectorAll('[data-theme-btn]').forEach(setupThemeButton);
+
 const params = new URLSearchParams(location.search);
 const roomId = params.get('room');
 const host = roomId && hostRooms()[roomId];
 let key = params.get('pin') || (host && host.pin) || '';
-let state = null, isHost = false, results = [];
-let socket = null;
-function showJoinError(msg) {
+let state = null, isHost = false, results = [], lastQuery = '', searchState = 'idle', socket = null, turnDismissed = null;
+const me = () => userId();
+
+function showPage(id) { ['namePage', 'gonePage', 'app'].forEach(p => $('#' + p).classList.toggle('hidden', p !== id)); }
+function showGone(title, msg) {
   if (socket) socket.close();
-  document.body.innerHTML = `<div class="wrap" style="min-height:100vh;display:grid;place-items:center"><div style="max-width:360px">
-    <div class="logo" style="font-size:1.1rem">ร้องดี <span class="tag">RONGD</span></div>
-    <h2 style="margin:22px 0 8px;font-size:1.6rem">เข้าห้องไม่ได้</h2>
-    <p class="muted" style="margin:0 0 20px">${esc(msg)} ลองขอ PIN ล่าสุดจากคนที่เปิดจอเล่นเพลง</p>
-    <a class="btn" href="/">กลับไปใส่ PIN ใหม่</a></div></div>`;
+  $('#goneTitle').textContent = title || 'ห้องนี้ปิดไปแล้ว';
+  $('#goneMsg').textContent = msg || 'เจ้าของอาจลบห้องหรือเปลี่ยน PIN ดู PIN ล่าสุดบนจอทีวี แล้วใส่ใหม่';
+  showPage('gonePage');
+}
+$('#goneKey').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); $('#goneErr').innerHTML = ''; });
+readyForm($('#goneForm'), () => isPin($('#goneKey').value));
+$('#goneForm').onsubmit = (e) => { e.preventDefault(); const k = $('#goneKey').value; if (isPin(k)) location.href = '/room.html?pin=' + k; };
+
+async function checkRoom() {
+  if (host) return { ok: true, name: host.name };
+  const r = await fetch('/api/rooms/check/' + encodeURIComponent(key)).catch(() => null);
+  if (!r) return { ok: true };
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, error: j.error };
+  return j;
 }
 async function startSocket() {
-  if (!host) { // เช็กก่อนว่า PIN นี้มีห้องจริง จะได้ไม่ต่อใหม่วนไปเรื่อย ๆ
-    const r = await fetch('/api/rooms/check/' + encodeURIComponent(key)).catch(() => null);
-    if (r && !r.ok) { const j = await r.json().catch(() => ({})); return showJoinError(j.error || `ไม่พบห้องที่ใช้ PIN ${key}`); }
-  }
+  showPage('app');
   socket = connectRoom(host ? { room: roomId } : { pin: key });
   socket.on('connect', join);
   socket.on('state', render);
   socket.on('pin', (k) => { key = k; });
   socket.on('members', (m) => { $('#mCount').textContent = m.length; });
-  socket.on('roomDeleted', async () => { await alertBox('ห้องนี้ถูกปิดแล้ว', 'หัวหน้าห้องลบห้องนี้ไปแล้ว ขอบคุณที่มาร่วมร้องนะ', 'กลับหน้าแรก'); location.href = '/'; });
+  socket.on('roomDeleted', () => showGone('ห้องนี้ปิดไปแล้ว', 'หัวหน้าห้องลบห้องนี้แล้ว ขอบคุณที่มาร่วมร้อง ถ้ามีห้องใหม่ ใส่ PIN ด้านล่างได้เลย'));
+  bindConn(socket, $('#conn'));
+  socket.on('connect', () => { $('#offBanner').classList.add('hidden'); state && render(state); });
+  socket.on('disconnect', () => { $('#offBanner').classList.remove('hidden'); state && render(state); });
 }
-
-function askName() {
-  $('#nameInput').value = myName();
-  $('#nameInput').dispatchEvent(new Event('input', { bubbles: true }));
-  $('#nameBox').classList.remove('hidden');
-  setTimeout(() => $('#nameInput').focus(), 50);
-}
-$('#nameForm').onsubmit = (e) => {
-  e.preventDefault();
-  const n = $('#nameInput').value.trim(); if (!n) return;
-  setMyName(n); $('#nameBox').classList.add('hidden');
-  socket ? join() : startSocket();
-};
-$('#who').onclick = askName;
-
 function join() {
-  const p = { pin: key, userId: userId(), name: myName() };
+  const p = { pin: key, userId: me(), name: myName() };
   if (host) p.hostToken = host.hostToken;
   socket.emit('join', p, (r) => {
-    if (!r.ok) {
-      showJoinError(r.error);
-      return;
-    }
+    if (!r.ok) return showGone(r.code === 'full' ? 'ห้องนี้เต็มแล้ว' : 'เข้าห้องไม่ได้', r.error);
     isHost = r.isHost;
     if (r.pin) key = r.pin;
     render(r.state);
   });
 }
 
+// ---- หน้าใส่ชื่อ ----
+async function askName() {
+  showPage('namePage');
+  $('#nameInput').value = myName();
+  $('#nameInput').dispatchEvent(new Event('input', { bubbles: true }));
+  const info = await checkRoom();
+  if (!info.ok) return showGone('ไม่มีห้องนี้', info.error || `ไม่พบห้องที่ใช้ PIN ${key} ดู PIN ล่าสุดบนจอทีวี แล้วใส่ใหม่`);
+  $('#gateRoom').textContent = info.name || 'ห้องคาราโอเกะ';
+  $('#gatePeople').textContent = info.people ? `${info.people} คนอยู่ในห้อง` : 'ห้องเปิดอยู่';
+  setTimeout(() => $('#nameInput').focus(), 50);
+}
+readyForm($('#nameForm'), () => $('#nameInput').value.trim().length > 0);
+markInput($('#nameInput'), (v) => v.length > 0);
+$('#nameForm').onsubmit = (e) => {
+  e.preventDefault();
+  const n = $('#nameInput').value.trim(); if (!n) return;
+  setMyName(n);
+  socket ? (showPage('app'), join()) : startSocket();
+};
+$('#who').onclick = () => askName();
+
+// ---- คำนวณคิว ----
+function waitMin(s, idx) { // นาทีที่ต้องรอก่อนถึงเพลงลำดับ idx (0 = ถัดไป)
+  let t = 0;
+  if (s.nowPlaying) t += Math.max(0, durSec(s.nowPlaying.duration) - songPos(s));
+  for (let i = 0; i < idx; i++) t += durSec(s.queue[i].duration) || 240;
+  return Math.max(1, Math.round(t / 60));
+}
+const limitOf = (s) => (isHost ? 0 : s.settings.maxPerPerson || 0);
+
 function render(s) {
+  if (!s._rx) s._rx = Date.now();
   state = s;
-  $('#roomName').textContent = s.name;
+  const online = socket && socket.connected;
+  $('#roomName').textContent = s.name; document.title = s.name + ' - ร้องดี';
   $('#who').textContent = myName() + (isHost ? ' (หัวหน้าห้อง)' : '');
   $('#mCount').textContent = s.members.length;
   $('#qCount').textContent = s.queue.length;
-  const mine = s.queue.filter(q => q.byId === userId()).length;
-  $('#limitInfo').textContent = isHost ? 'คุณเป็นหัวหน้าห้อง จองได้ไม่จำกัด' : (s.settings.maxPerPerson > 0 ? `จองแล้ว ${mine}/${s.settings.maxPerPerson} เพลง` : `จองแล้ว ${mine} เพลง`);
   const np = s.nowPlaying;
-  const canCtrl = np && (isHost || np.byId === userId());
-  const canSkip = np && (canCtrl || s.settings.guestsCanSkip);
-  // ถึงตาเราร้อง: ไฮไลต์การ์ด และแจ้งครั้งเดียว
-  const mineNow = !!(np && np.byId === userId());
-  $('#npcard').classList.toggle('mine', mineNow);
-  if (mineNow && np.id !== window._myTurnId) { window._myTurnId = np.id; toast('ถึงตาคุณร้องแล้ว 🎤', 'info'); if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }
-  const vn = $('#volNum');
-  if (vn) { vn.textContent = s.volume == null ? 'เสียง' : s.muted ? 'ปิดเสียง' : s.volume + '%'; vn.classList.toggle('on', !s.muted && s.volume != null); }
-  const bigBtn = document.querySelector('[data-tv="bigscreen"]');
-  if (bigBtn) { bigBtn.classList.toggle('on', !!s.screenBig); bigBtn.textContent = s.screenBig ? '✓ จอใหญ่อยู่' : 'สลับจอใหญ่'; }
-  $('#npcard').innerHTML = np
-    ? `<img src="${thumb(np.videoId)}" alt=""><div style="flex:1;min-width:0"><div class="muted" style="font-size:.75rem"><span class="live-dot"></span>${np.byId === userId() ? 'ตาคุณร้องแล้ว' : 'กำลังร้อง · ' + esc(np.byName)}</div><div class="t">${esc(np.title)}</div></div>
-       <div class="actions">${canCtrl ? '<button class="btn ghost small" data-ctrl="pause">หยุด</button><button class="btn ghost small" data-ctrl="restart">ใหม่</button>' : ''}${canSkip ? '<button class="btn small" data-ctrl="skip">ข้าม</button>' : ''}</div>`
-    : `<div class="muted" style="font-size:.9rem">ยังไม่มีเพลงเล่นอยู่ จองเพลงแรกได้เลย</div>`;
-  renderQueue();
-  renderResults();
+  const mineNow = !!(np && np.byId === me());
+  const canCtrl = !!np && (isHost || mineNow);
+  const canSkip = !!np && (canCtrl || s.settings.guestsCanSkip);
+
+  // ถึงตาเรา: เต็มจอเหลือง สั่น แจ้งครั้งเดียว
+  if (mineNow && np.id !== window._myTurnId) { window._myTurnId = np.id; turnDismissed = null; if (navigator.vibrate) navigator.vibrate([200, 80, 200]); }
+  const showTurn = mineNow && turnDismissed !== np.id;
+  $('#turn').classList.toggle('hidden', !showTurn);
+  $('#now').classList.toggle('hidden', showTurn);
+  $('#main').classList.toggle('hidden', showTurn);
+  if (showTurn) { $('#turnTitle').textContent = np.title; $('#turnDur').textContent = np.duration || ''; }
+
+  // การ์ดเพลงที่เล่นอยู่
+  $('#np').innerHTML = np
+    ? `<img src="${thumb(np.videoId)}" alt=""><div style="flex:1;min-width:0"><div class="who"><span class="live-dot"></span><span>${mineNow ? 'ตาคุณร้องแล้ว' : esc(np.byName) + ' กำลังร้อง'}</span></div><div class="t song-now" id="npTitle">${esc(np.title)}</div></div>`
+    : `<div class="ph">${icon('mic')}</div><div style="flex:1;min-width:0"><div class="t" style="font-weight:700">ยังไม่มีเพลง</div><div class="t2">จองเพลงแรก แล้วเล่นทันที</div></div>`;
+  $('#ctl3').classList.toggle('hidden', !canCtrl);
+  $('#ctl3 [data-ctrl="skip"]').classList.toggle('hidden', !canSkip);
+  const pauseLbl = s.paused ? 'play' : 'pause';
+  document.querySelectorAll('[data-ctrl="pause"],[data-ctrl="play"]').forEach(b => { b.dataset.ctrl = pauseLbl; b.innerHTML = icon(CTRL[pauseLbl][0]) + CTRL[pauseLbl][1]; });
+  // ข้ามได้แม้ไม่ใช่เจ้าของเพลง ถ้าห้องเปิดให้ข้าม แสดงปุ่มข้ามปุ่มเดียว
+  if (!canCtrl && canSkip) { $('#ctl3').classList.remove('hidden'); $('#ctl3').querySelectorAll('[data-ctrl]').forEach(b => b.classList.toggle('hidden', b.dataset.ctrl !== 'skip')); }
+  else $('#ctl3').querySelectorAll('[data-ctrl]').forEach(b => b.classList.remove('hidden'));
+
+  // เสียงและจอใหญ่
+  const vtxt = s.volume == null ? '–' : s.muted ? 'ปิดเสียง' : s.volume + '%';
+  $('#volNum').innerHTML = icon('vol') + vtxt; $('#turnVol').innerHTML = icon('vol') + vtxt;
+  $('#ctlrow').classList.toggle('dim', !online || s.fixedVol);
+  $('#bigBtn').classList.toggle('on', !!s.screenBig);
+  $('#bigBtn').innerHTML = s.screenBig ? icon('check') + 'จอใหญ่อยู่' : icon('full') + 'จอใหญ่';
+  if (s.screenAt !== window._lastScreenAt) { window._lastScreenAt = s.screenAt; window._tvLost = false; }
+  const tvLost = window._tvLost;
+  $('#tvNotice').classList.toggle('hidden', !(tvLost || s.fixedVol));
+  $('#tvNotice').innerHTML = tvLost ? `${icon('warn')}<div><b>จอเล่นเพลงไม่ตอบ</b> ลองรีเฟรชหน้าจอเล่นเพลง หรือดูว่ายังเปิดอยู่ไหม</div>`
+    : s.fixedVol ? `${icon('warn')}<div><b>ปรับเสียงจากตรงนี้ไม่ได้</b> จอเล่นเพลงเป็น iPhone หรือ iPad กดปุ่มเสียงข้างเครื่องแทน</div>` : '';
+
+  renderMyBar(); renderQueue(); renderResults(); tick();
 }
+
+function renderMyBar() {
+  const s = state, b = $('#mybar');
+  const idx = s.queue.findIndex(q => q.byId === me());
+  const online = socket && socket.connected;
+  if (s.nowPlaying && s.nowPlaying.byId === me() && turnDismissed !== s.nowPlaying.id) {
+    // หน้าตาคุณร้อง: บอกเพลงถัดไปของเรา
+    if (idx < 0) { b.className = 'mybar hidden'; return; }
+    b.className = 'mybar soft';
+    b.innerHTML = `<span class="n">${idx + 1}</span><span class="tx"><b>คิวถัดไปของคุณ ${esc(s.queue[idx].title)}</b></span>`;
+    return;
+  }
+  if (idx < 0) {
+    b.className = 'mybar none';
+    b.innerHTML = `${icon('mic')}<span class="tx"><b>ยังไม่มีคิวของคุณ กดจองได้เลย</b></span>`;
+    return;
+  }
+  b.className = 'mybar';
+  const title = !online ? 'คิวของคุณยังอยู่' : idx === 0 ? 'คนต่อไปคือคุณ เตรียมตัวเลย' : `คิวของคุณ อีกราว ${waitMin(s, idx)} นาที`;
+  b.innerHTML = `<span class="n">${idx + 1}</span><span class="tx"><b>${title}</b><small>${esc(s.queue[idx].title)}</small></span>${icon('play')}`;
+}
+$('#mybar').onclick = () => {
+  if (state && state.nowPlaying && state.nowPlaying.byId === me()) turnDismissed = state.nowPlaying.id;
+  setTab('queue');
+};
 
 function renderQueue() {
   if ($('#queue').classList.contains('sorting')) return; // กำลังลากอยู่ ค่อยวาดตอนปล่อย
   const s = state;
-  const myIdx = s.queue.findIndex(q => q.byId === userId());
-  $('#queue').innerHTML = s.queue.length
-    ? (myIdx >= 0 ? `<div class="turn">${myIdx === 0 ? 'เพลงถัดไปเป็นของคุณ เตรียมไมค์ได้เลย' : `อีก ${myIdx} เพลงถึงตาคุณ`}</div>` : '') +
-      '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">ลากที่ขีดด้านซ้ายเพื่อเลื่อนคิว' + (s.settings.fairQueue ? ' เพลงที่จองใหม่จะผลัดกันร้องต่อท้ายส่วนที่จัดไว้' : '') + '</div>' +
-      s.queue.map((q, i) => songHtml(q, String(i + 1).padStart(2, '0'), {
-        drag: true,
-        actions: (q.byId === userId() || isHost)
-          ? `${isHost && i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>` : ''
-      })).join('')
-    : '<div class="empty">ยังไม่มีเพลงในคิว</div>';
+  if (!s.queue.length) {
+    $('#queue').innerHTML = `<div class="empty pad"><h3>คิวยังว่าง</h3><p>ใครจองก่อนได้ร้องก่อน</p><button class="btn" style="margin-top:16px" data-go="search">${icon('search')}ค้นหาเพลง</button></div>`;
+    return;
+  }
+  const total = waitMin(s, s.queue.length);
+  const m = s.lastMove, fresh = m && Date.now() - m.at < 15000 && m.by !== myName();
+  $('#queue').innerHTML = `<div class="qhead"><span>${isHost ? 'คุณเป็นหัวหน้าห้อง' : 'ลากเพื่อสลับคิวได้ทุกคน'}</span><span>รวมราว <b>${total}</b> นาที</span></div>` +
+    s.queue.map((q, i) => {
+      const mine = q.byId === me();
+      const acts = (isHost && i > 0 ? `<button class="iconbtn" data-pin="${esc(q.id)}" aria-label="เล่นเป็นเพลงถัดไป">${icon('up')}</button>` : '') +
+        (mine || isHost ? `<button class="iconbtn del" data-del="${esc(q.id)}" aria-label="ลบเพลง ${esc(q.title)}">${icon('trash')}</button>` : '');
+      return qrowHtml(q, i + 1, { drag: true, actions: acts, note: fresh && m.id === q.id ? `${m.by} เพิ่งเลื่อนเพลงนี้` : '' });
+    }).join('');
+  if (fresh) { const r = $(`#queue [data-id="${CSS.escape(m.id)}"]`); if (r) r.classList.add('moved'); }
   flashMoved($('#queue'), s);
 }
 
 function renderResults() {
-  if (!results.length) return;
-  const inQueue = new Set([...(state ? state.queue : []), ...(state && state.nowPlaying ? [state.nowPlaying] : [])].map(q => q.videoId));
-  $('#results').innerHTML = results.map((v, i) => songHtml(v, null, {
-    actions: inQueue.has(v.videoId)
-      ? '<button class="btn small added" disabled>✓ ในคิวแล้ว</button>'
-      : `<button class="btn small" data-add="${i}">จอง</button>`
-  })).join('');
+  const s = state, box = $('#results'), lim = limitOf(s);
+  const mine = s.queue.filter(q => q.byId === me()).length;
+  const full = lim > 0 && mine >= lim;
+  const li = $('#limitInfo');
+  li.classList.toggle('full', full);
+  li.textContent = isHost ? 'หัวหน้าห้องจองได้ไม่จำกัด' : lim ? (full ? `จองครบ ${mine}/${lim} เพลง` : mine ? `จองแล้ว ${mine}/${lim} เพลง` : `จองได้ ${lim} เพลง`) : (mine ? `จองแล้ว ${mine} เพลง` : 'จองได้ไม่จำกัด');
+  if (searchState === 'loading') {
+    box.innerHTML = Array.from({ length: 5 }, () => `<div class="song"><span class="skel" style="width:96px;height:54px"></span><div class="meta"><span class="skel" style="height:16px;width:80%"></span><span class="skel" style="height:12px;width:45%;margin-top:8px"></span></div></div>`).join('');
+    return;
+  }
+  if (searchState === 'fail') {
+    box.innerHTML = `<div class="empty pad"><h3>ค้นหาไม่สำเร็จ</h3><p>${esc(window._searchErr || 'เน็ตอาจสะดุด ลองใหม่ หรือวางลิงก์ YouTube ลงในช่องค้นหาแทน')}</p><button class="btn big" style="margin-top:20px" data-retry>${icon('restart')}ลองอีกครั้ง</button></div>`;
+    return;
+  }
+  if (searchState === 'none') {
+    const ko = $('#karaokeOnly').checked;
+    box.innerHTML = `<div class="empty pad"><h3>ไม่เจอ “${esc(lastQuery)}”</h3><p>${ko ? 'ลองพิมพ์สั้นลง หรือค้นหาทุกคลิป ไม่เฉพาะคาราโอเกะ' : 'ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน'}</p>${ko ? `<button class="btn soft" style="margin-top:16px" data-all>${icon('search')}ค้นหาทุกคลิป</button>` : ''}</div>`;
+    return;
+  }
+  if (!results.length) {
+    const idx = s.queue.findIndex(q => q.byId === me());
+    box.innerHTML = idx === 0
+      ? '<div class="empty pad"><h3>อีกเพลงเดียวถึงตาคุณ</h3><p>ระหว่างรอ จองเพลงต่อไปไว้ก่อนก็ได้</p></div>'
+      : '<div class="empty pad"><h3>อยากร้องเพลงอะไร</h3><p>พิมพ์ชื่อเพลงหรือศิลปิน แล้วกดจอง<br>ถึงตาเมื่อไหร่ หน้านี้จะเรียกคุณเอง</p></div>';
+    return;
+  }
+  const online = socket && socket.connected;
+  const pos = new Map(s.queue.map((q, i) => [q.videoId, { n: i + 1, mine: q.byId === me() }]));
+  if (s.nowPlaying) pos.set(s.nowPlaying.videoId, { n: 0, mine: s.nowPlaying.byId === me() });
+  box.innerHTML = results.map((v, i) => {
+    const p = pos.get(v.videoId);
+    const act = p ? `<button class="btn added small" disabled>${icon('check')}${p.n === 0 ? 'กำลังเล่น' : p.mine ? 'คิว ' + p.n : 'ในคิว'}</button>`
+      : `<button class="btn small${full || !online ? ' wait' : ''}" data-add="${i}">จอง</button>`;
+    return songHtml(v, null, { actions: act });
+  }).join('');
 }
 
-$('#searchForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const q = $('#q').value.trim(); if (!q) return;
-  $('#q').blur();
-  $('#results').innerHTML = '<div class="spinner"></div>';
+// สีวิ่งตามเพลงและแถบเวลา
+function tick() {
+  const s = state; if (!s || !s.nowPlaying) return;
+  const d = durSec(s.nowPlaying.duration), p = songPos(s);
+  const pct = d ? Math.min(100, p / d * 100) : 0;
+  const t = $('#npTitle'); if (t) t.style.setProperty('--p', pct + '%');
+  $('#turnPos').textContent = fmtSec(Math.min(p, d || p)); $('#turnBar').style.width = pct + '%';
+}
+setInterval(() => { tick(); if (state && Date.now() % 15000 < 1000) renderMyBar(); }, 1000);
+
+// ---- ค้นหา ----
+async function doSearch(q) {
+  lastQuery = q; results = []; searchState = 'loading'; renderResults();
   try {
     const ko = $('#karaokeOnly').checked;
     const r = await fetch(`/api/search?pin=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&karaoke=${ko ? 1 : 0}`);
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
-    results = j.items;
-    if (!results.length) { $('#results').innerHTML = (ko ? '<div class="empty">ไม่พบคลิปคาราโอเกะของเพลงนี้ ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน หรือเอาติ๊ก "เฉพาะคาราโอเกะ" ออกเพื่อหา MV</div>' : '<div class="empty">ไม่พบเพลงนี้ ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน</div>'); return; }
-    renderResults();
-  } catch (err) {
-    $('#results').innerHTML = `<div class="empty">${esc(err.message || 'ค้นหาไม่สำเร็จ')}</div>`;
-  }
+    results = j.items; searchState = results.length ? 'idle' : 'none';
+  } catch (err) { window._searchErr = err.message; searchState = 'fail'; }
+  renderResults();
+}
+$('#searchForm').onsubmit = (e) => { e.preventDefault(); const q = $('#q').value.trim(); if (!q) return; $('#q').blur(); doSearch(q); };
+$('#q').addEventListener('input', () => $('#qClear').classList.toggle('hidden', !$('#q').value));
+$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hidden'); results = []; searchState = 'idle'; renderResults(); $('#q').focus(); };
+$('#karaokeOnly').checked = localStorage.getItem('k_karaoke') !== '0';
+$('#karaokeOnly').onchange = (e) => { localStorage.setItem('k_karaoke', e.target.checked ? '1' : '0'); if ($('#q').value.trim()) doSearch($('#q').value.trim()); };
+$('#results').onclick = (e) => {
+  if (e.target.closest('[data-retry]')) return doSearch(lastQuery);
+  if (e.target.closest('[data-all]')) { $('#karaokeOnly').checked = false; $('#karaokeOnly').onchange({ target: $('#karaokeOnly') }); return; }
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  if (!socket.connected) return toast('ยังเชื่อมต่อไม่ได้', 'error', { sub: 'รอสักครู่ ระบบกำลังต่อใหม่เอง' });
+  const lim = limitOf(state);
+  if (lim && state.queue.filter(q => q.byId === me()).length >= lim) return toast(`จองได้คนละ ${lim} เพลง`, 'error', { sub: 'ร้องหรือลบเพลงเก่าก่อน แล้วจองเพิ่มได้' });
+  const v = results[+b.dataset.add];
+  b.classList.add('busy'); b.textContent = 'จอง';
+  socket.emit('add', v, (r) => {
+    b.classList.remove('busy');
+    if (!r.ok) return toast(r.error, 'error');
+    if (navigator.vibrate) navigator.vibrate(30);
+    toast(r.position ? `จองแล้ว อยู่คิวที่ ${r.position}` : 'ถึงตาคุณร้องแล้ว', 'ok', {
+      sub: v.title, action: r.id ? 'ยกเลิก' : '', onAction: () => { socket.emit('remove', r.id); toast('ยกเลิกการจองแล้ว', 'ok'); },
+    });
+  });
 };
+
+// ---- คิว ----
+enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
+$('#queue').addEventListener('dragdone', () => state && renderQueue());
+$('#queue').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) return setTab(b.dataset.go);
+  if (b.dataset.del) {
+    const q = state.queue.find(x => x.id === b.dataset.del);
+    socket.emit('remove', b.dataset.del);
+    toast('ลบเพลงออกจากคิวแล้ว', 'ok', q && q.byId === me() ? { sub: q.title, action: 'จองคืน', onAction: () => socket.emit('add', q) } : {});
+  }
+  if (b.dataset.pin) { socket.emit('pin', b.dataset.pin); toast('ดันขึ้นเป็นเพลงถัดไปแล้ว', 'ok'); }
+};
+
+// ---- ควบคุมจอ ----
+function sendTv(cmd) {
+  socket.emit('control', cmd);
+  if (cmd === 'bigscreen') return toast(state && state.screenBig ? 'สั่งกลับเป็นจอปกติแล้ว' : 'สั่งสลับเป็นจอใหญ่แล้ว', 'ok');
+  // ตัวเลขเสียงอัปเดตเมื่อจอเล่นเพลงตอบกลับ ถ้าจอไม่ตอบภายใน 2.5 วิ ให้บอกผู้ใช้
+  const before = state.screenAt;
+  $('#volNum').innerHTML = icon('vol') + '…';
+  clearTimeout(window._volT);
+  window._volT = setTimeout(() => { window._tvLost = state.screenAt === before; render(state); }, 2500);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tv]'); if (t) { if (state && (state.fixedVol && t.dataset.tv !== 'bigscreen')) return; return sendTv(t.dataset.tv); }
+  const c = e.target.closest('[data-ctrl]'); if (!c) return;
+  const a = c.dataset.ctrl;
+  a === 'skip' ? socket.emit('skip') : socket.emit('control', a);
+  toast({ skip: 'ข้ามไปเพลงถัดไปแล้ว', pause: 'สั่งหยุดแล้ว', play: 'สั่งเล่นต่อแล้ว', restart: 'เริ่มเพลงใหม่แล้ว' }[a] || 'ส่งคำสั่งแล้ว', 'ok');
+});
+
+function setTab(t) {
+  if (state && state.nowPlaying && state.nowPlaying.byId === me()) { turnDismissed = state.nowPlaying.id; }
+  document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  $('#tab-search').classList.toggle('hidden', t !== 'search');
+  $('#tab-queue').classList.toggle('hidden', t !== 'queue');
+  if (t === 'search' && !results.length) setTimeout(() => $('#q').focus(), 50);
+  state && render(state);
+}
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
 // ผู้สนับสนุน + เลี้ยงกาแฟ (อยู่บนมือถือเท่านั้น ไม่อยู่บนจอวิดีโอ)
 renderSponsor($('#sponsor'), 'remote');
@@ -202,67 +493,8 @@ setInterval(() => renderSponsor($('#sponsor'), 'remote'), 5 * 60 * 1000);
 fetch('/api/info').then(r => r.json()).then(j => { if (!j.tips) $('#tipRow').classList.add('hidden'); }).catch(() => {});
 $('#tipBtn').onclick = tipDialog;
 
-// จำว่าติ๊ก "เฉพาะคาราโอเกะ" ไว้หรือไม่ และค้นหาใหม่ทันทีเมื่อเปลี่ยน
-$('#karaokeOnly').checked = localStorage.getItem('k_karaoke') !== '0';
-$('#karaokeOnly').onchange = (e) => {
-  localStorage.setItem('k_karaoke', e.target.checked ? '1' : '0');
-  if ($('#q').value.trim()) $('#searchForm').requestSubmit();
-};
-
-$('#results').onclick = (e) => {
-  const b = e.target.closest('[data-add]'); if (!b) return;
-  const v = results[+b.dataset.add];
-  b.disabled = true; b.textContent = '...';
-  socket.emit('add', v, (r) => {
-    if (!r.ok) { toast(r.error, 'error'); b.disabled = false; b.textContent = 'จอง'; return; }
-    toast(r.position ? `จองแล้ว อยู่คิวที่ ${r.position}` : 'ถึงตาคุณร้องแล้ว', 'ok');
-  });
-};
-enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
-$('#queue').addEventListener('dragdone', () => state && renderQueue());
-$('#queue').onclick = (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.del) { socket.emit('remove', b.dataset.del); toast('ลบเพลงออกจากคิวแล้ว', 'ok'); }
-  if (b.dataset.pin) socket.emit('pin', b.dataset.pin);
-};
-$('#hostbar').onclick = (e) => {
-  const b = e.target.closest('[data-tv]'); if (!b) return;
-  socket.emit('control', b.dataset.tv);
-  if (b.dataset.tv.startsWith('vol') || b.dataset.tv === 'mute') {
-    // ตัวเลขเสียงอัปเดตเมื่อจอเล่นเพลงตอบกลับ ถ้าจอไม่ตอบภายใน 2.5 วิ ให้บอกผู้ใช้
-    if (!state || !state.members) return;
-    const before = state.screenAt;
-    $('#volNum').textContent = '…';
-    clearTimeout(window._volT);
-    window._volT = setTimeout(() => {
-      if (state.screenAt === before) {
-        $('#volNum').textContent = state.volume == null ? 'เสียง' : state.muted ? 'ปิดเสียง' : state.volume + '%';
-        toast('จอเล่นเพลงไม่ตอบ ลองรีเฟรชหน้าจอเล่นเพลง หรือเช็กว่าจอยังเปิดอยู่', 'error');
-      }
-    }, 2500);
-    return;
-  }
-  if (b.dataset.tv === 'bigscreen') toast(state && state.screenBig ? 'สั่งกลับเป็นจอปกติแล้ว' : 'สั่งสลับเป็นจอใหญ่แล้ว', 'ok');
-};
-$('#npcard').onclick = (e) => {
-  const a = e.target.closest('[data-ctrl]'); if (!a) return;
-  a.dataset.ctrl === 'skip' ? socket.emit('skip') : socket.emit('control', a.dataset.ctrl);
-  toast({ skip: 'ข้ามไปเพลงถัดไปแล้ว', pause: 'สั่งหยุด/เล่นแล้ว', restart: 'เริ่มเพลงใหม่แล้ว' }[a.dataset.ctrl] || 'ส่งคำสั่งแล้ว', 'ok');
-};
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  $('#tab-search').classList.toggle('hidden', b.dataset.tab !== 'search');
-  $('#tab-queue').classList.toggle('hidden', b.dataset.tab !== 'queue');
-});
-
-if (!/^\d{6}$/.test(key) && !host) location.href = '/';
+if (!isPin(key) && !host) location.href = '/';
 else if (!myName()) askName();
 else startSocket();
-setupThemeButton($('#themeBtn'));
-// ปุ่มสว่างเมื่อพร้อม
-readyForm($('#nameForm'), () => $('#nameInput').value.trim().length > 0);
-readyForm($('#searchForm'), () => $('#q').value.trim().length > 0);
-// จุดสถานะเชื่อมต่อ (socket ถูกสร้างตอนเข้าห้อง)
-const _connWait = setInterval(() => { if (socket) { clearInterval(_connWait); bindConn(socket, $('#conn')); if (socket.connected) $('#conn').className = 'conn ok', $('#conn').textContent = 'ออนไลน์'; } }, 200);
 </script>
 </body></html>

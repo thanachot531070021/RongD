@@ -79,7 +79,7 @@ export default {
       if (roomId === 'LIMIT') return json({ ok: false, error: 'ลองผิดหลายครั้งเกินไป รอ 1 นาที' }, 429);
       if (!roomId) return json({ ok: false }, 404);
       const info = await roomStub(env, roomId).info();
-      return info ? json({ ok: true, name: info.name }) : json({ ok: false }, 404);
+      return info ? json({ ok: true, name: info.name, people: info.people }) : json({ ok: false }, 404);
     }
 
     // ---------- ค้นหาเพลง (ต้องมี PIN ห้องที่ถูกต้อง) ----------
