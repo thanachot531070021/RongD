@@ -149,8 +149,8 @@ export class Room extends DurableObject {
         if (!canControl || !this.moveSong(d, 0)) return;
         return this.broadcast();
       }
-      case 'move': { // ลากเลื่อนคิว: { id, to } (หัวหน้าห้องหรือจอเล่นเพลง)
-        if (!canControl || !d || !this.moveSong(d.id, d.to)) return;
+      case 'move': { // ลากเลื่อนคิว: { id, to } ทุกคนในห้องลากได้
+        if (!d || !this.moveSong(d.id, d.to)) return;
         return this.broadcast();
       }
       case 'skip': {

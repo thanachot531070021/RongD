@@ -143,10 +143,9 @@ function renderQueue() {
   const myIdx = s.queue.findIndex(q => q.byId === userId());
   $('#queue').innerHTML = s.queue.length
     ? (myIdx >= 0 ? `<div class="turn">${myIdx === 0 ? 'เพลงถัดไปเป็นของคุณ เตรียมไมค์ได้เลย' : `อีก ${myIdx} เพลงถึงตาคุณ`}</div>` : '') +
-      (isHost ? '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">ลากที่ขีดด้านซ้ายเพื่อเลื่อนคิว' + (s.settings.fairQueue ? ' เพลงที่จองใหม่จะต่อท้ายส่วนที่คุณจัดไว้' : '') + '</div>'
-        : s.settings.fairQueue ? '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">คิวจัดให้ผลัดกันร้องคนละเพลงอัตโนมัติ</div>' : '') +
+      '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">ลากที่ขีดด้านซ้ายเพื่อเลื่อนคิว' + (s.settings.fairQueue ? ' เพลงที่จองใหม่จะผลัดกันร้องต่อท้ายส่วนที่จัดไว้' : '') + '</div>' +
       s.queue.map((q, i) => songHtml(q, String(i + 1).padStart(2, '0'), {
-        drag: isHost,
+        drag: true,
         actions: (q.byId === userId() || isHost)
           ? `${isHost && i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>` : ''
       })).join('')
