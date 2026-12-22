@@ -203,7 +203,8 @@ function qrowHtml(q, n, o = {}) {
   const me = q.byId === userId();
   return `<div class="qrow${me ? ' mine' : ''}" data-id="${esc(q.id)}"${o.drag ? ' data-qi="1"' : ''}>
     <div class="qn">${n}</div>
-    <div class="qm"><b>${esc(q.byName)}${me ? ' (คุณ)' : ''}</b><small>${esc(q.title)}</small>${o.note ? `<em>${esc(o.note)}</em>` : ''}</div>
+    ${o.thumb ? `<img class="qt" src="https://i.ytimg.com/vi/${encodeURIComponent(q.videoId)}/mqdefault.jpg" alt="" loading="lazy">` : ''}
+    <div class="qm"><b>${esc(q.title)}</b><small>${esc(q.byName)}${me ? ' (คุณ)' : ''}</small>${o.note ? `<em>${esc(o.note)}</em>` : ''}</div>
     ${o.actions || ''}
     ${o.drag ? `<button class="iconbtn drag" aria-label="ลากเพื่อเลื่อนคิวของ ${esc(q.byName)}">${icon('grip')}</button>` : ''}
   </div>`;

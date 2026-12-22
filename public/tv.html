@@ -16,30 +16,35 @@ body{overflow:hidden}
 #player,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
 
 /* แถบล่าง: อยู่นอกกรอบวิดีโอเสมอ (นโยบาย YouTube ห้ามวางอะไรทับ player) */
-.bar{flex:none;height:calc(195 * var(--u));display:flex;min-height:0}
-.bar .cur{flex:1;min-width:0;padding:calc(19 * var(--u)) calc(27 * var(--u)) 0 calc(32 * var(--u));background:var(--bg)}
-.bar .lbl{display:flex;align-items:center;gap:calc(9 * var(--u));font-size:calc(19 * var(--u));font-weight:600;color:var(--live-text)}
-.bar .lbl .live-dot{width:calc(14 * var(--u));height:calc(14 * var(--u))}
-.bar .big{font-size:calc(61 * var(--u));font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar .sline{display:flex;align-items:baseline;justify-content:space-between;gap:calc(21 * var(--u))}
-.bar .song-now{font-size:calc(32 * var(--u));font-weight:600;line-height:1.5;min-width:0}
-.bar .time{font-family:var(--mono);font-size:calc(19 * var(--u));color:var(--muted);white-space:nowrap}
-.bar .nxt{width:40%;flex:none;background:var(--accent);color:var(--accent-ink);padding:calc(19 * var(--u)) calc(27 * var(--u)) 0}
-.bar .nxt .lbl{color:var(--accent-ink)}
-.bar .nxt .st{font-size:calc(23 * var(--u));font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{flex:none;height:calc(104 * var(--u));display:flex;min-height:0}
+.bar .cur{flex:1;min-width:0;display:flex;align-items:center;gap:calc(20 * var(--u));padding:calc(10 * var(--u)) calc(28 * var(--u));background:var(--bg)}
+.bar .th{flex:none;width:calc(150 * var(--u));aspect-ratio:16/9;object-fit:cover;border-radius:calc(6 * var(--u));background:#000}
+.bar .th[src=""]{visibility:hidden}
+.bar .tx2{flex:1;min-width:0}
+.bar .lbl{display:flex;align-items:center;gap:calc(9 * var(--u));font-size:calc(19 * var(--u));font-weight:600;color:var(--live-text);white-space:nowrap;overflow:hidden}
+.bar .lbl b{color:var(--text);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.bar .lbl .live-dot{width:calc(12 * var(--u));height:calc(12 * var(--u));flex:none}
+.bar .song-now{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;font-size:calc(27 * var(--u));font-weight:700;line-height:1.3;margin-top:calc(2 * var(--u))}
+.bar .time{flex:none;align-self:flex-end;font-family:var(--mono);font-size:calc(19 * var(--u));color:var(--muted);white-space:nowrap}
+.bar .nxt{display:none!important;width:34%;flex:none;display:flex;align-items:center;gap:calc(16 * var(--u));background:var(--accent);color:var(--accent-ink);padding:calc(14 * var(--u)) calc(24 * var(--u))}
+.bar .nxt .th{width:calc(96 * var(--u))}
+.bar .nxt .lbl{color:var(--accent-ink);font-weight:500;gap:calc(6 * var(--u))}
+.bar .nxt .lbl b{color:var(--accent-ink)}
+.bar .nxt .st{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:calc(22 * var(--u));font-weight:700;line-height:1.3;margin-top:calc(2 * var(--u))}
 .bar .nxt.none{background:var(--panel2);color:var(--muted)}
-.bar .nxt.none .lbl{color:var(--muted)}
-.bar .brand{position:absolute;right:calc(12 * var(--u));bottom:calc(8 * var(--u));font-size:calc(13 * var(--u));font-weight:700;opacity:.7}
-/* เปลี่ยนคนร้อง: แถบล่างเป็นเหลืองทั้งแถบ ชื่อตัวใหญ่ */
-.bar.turn{height:calc(195 * var(--u));background:var(--accent);color:var(--accent-ink)}
+.bar .nxt.none .lbl,.bar .nxt.none .lbl b{color:var(--muted)}
+.bar .nxt.none .th{display:none}
+.bar .brand{position:absolute;right:calc(12 * var(--u));bottom:calc(6 * var(--u));font-size:calc(13 * var(--u));font-weight:700;opacity:.7}
+/* ตอนเปลี่ยนคนร้อง: แถบเหลืองทั้งแถบ */
+.bar.turn{background:var(--accent);color:var(--accent-ink)}
 .bar.turn .cur,.bar.turn .nxt{display:none}
 .bar .turnbox{display:none}
-.bar.turn .turnbox{display:flex;flex:1;justify-content:space-between;align-items:flex-end;padding:calc(22 * var(--u)) calc(43 * var(--u)) calc(26 * var(--u))}
-.turnbox .tl{font-size:calc(26 * var(--u));font-weight:700}
-.turnbox .tn{font-size:calc(92 * var(--u));font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.turnbox .tr{text-align:right;min-width:0}
-.turnbox .ts{font-size:calc(32 * var(--u));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.turnbox .tx{font-size:calc(21 * var(--u));margin-top:calc(8 * var(--u))}
+.bar.turn .turnbox{display:flex;flex:1;min-width:0;align-items:center;gap:calc(22 * var(--u));padding:calc(10 * var(--u)) calc(28 * var(--u))}
+.turnbox .th{width:calc(150 * var(--u))}
+.turnbox .tm{flex:1;min-width:0}
+.turnbox .tl{font-size:calc(24 * var(--u));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turnbox .ts{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:calc(30 * var(--u));font-weight:700;line-height:1.25}
+.turnbox .tx{flex:none;max-width:26%;font-size:calc(19 * var(--u));text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* แถบขวา */
 .side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -64,7 +69,9 @@ body{overflow:hidden}
 .queue .qrow.mine{background:transparent}
 .queue .qrow .qn{font-size:calc(24 * var(--u));width:calc(23 * var(--u))}
 .queue .qrow:first-child .qn{color:var(--accent-text)}
-.queue .qrow .qm b{font-size:calc(19 * var(--u))}
+.queue .qrow .qm b{font-size:calc(17 * var(--u));white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.queue .qrow .qt{width:calc(64 * var(--u));aspect-ratio:16/9;object-fit:cover;border-radius:calc(4 * var(--u));flex:none;background:#000}
+.queue .qrow{padding:calc(8 * var(--u)) 0!important}
 .queue .qrow .qm small{font-size:calc(15 * var(--u))}
 .queue .iconbtn{width:36px;height:36px;color:var(--muted)}
 .queue .qrow .acts{display:none}
@@ -106,41 +113,43 @@ body.off .offline{display:block}
 body.off .keybox{display:none}
 
 
-/* โหมดจอใหญ่: วิดีโอใหญ่ขึ้น แถบขวาแคบ เหลือ PIN (QR) กับรายชื่อคิว */
-body.big .tv{grid-template-columns:minmax(0,1fr) calc(171 * var(--u))}
-body.big .bar{height:calc(96 * var(--u))}
-body.big .bar .cur{display:flex;align-items:center;gap:calc(26 * var(--u));padding:calc(12 * var(--u)) calc(32 * var(--u))}
-body.big .bar .cur>div:first-child{flex:none}
-body.big .bar .lbl{font-size:calc(16 * var(--u))}
-body.big .bar .big{font-size:calc(40 * var(--u));line-height:1.2}
-body.big .bar .song-now{font-size:calc(28 * var(--u))}
-body.big .bar .time{display:none}
-body.big .bar .nxt{display:flex;align-items:center;gap:calc(24 * var(--u));width:40%;padding:calc(12 * var(--u)) calc(27 * var(--u))}
-body.big .bar .nxt>div:first-child{flex:none}
+/* โหมดจอใหญ่: ไม่มีแถบขวา วิดีโอเต็มความกว้าง มีแถบตัววิ่งคิว 5 เพลงถัดไป และ PIN/QR ที่มุมแถบล่าง (ทุกอย่างอยู่ใต้วิดีโอ ไม่ทับ) */
+body.big .tv{grid-template-columns:minmax(0,1fr)}
+body.big .side{display:none}
+body.big .bar{height:calc(76 * var(--u))}
+body.big .bar .cur,body.big .bar.turn .turnbox{padding:calc(8 * var(--u)) calc(24 * var(--u))}
+body.big .bar .th{width:calc(104 * var(--u))}
+body.big .bar .nxt .th{width:calc(90 * var(--u))}
+body.big .bar .nxt{width:30%}
+body.big .bar .song-now{font-size:calc(26 * var(--u));-webkit-line-clamp:1}
+body.big .bar .nxt .st{font-size:calc(20 * var(--u));-webkit-line-clamp:1}
 body.big .bar.turn .cur,body.big .bar.turn .nxt{display:none}
-body.big .bar.turn .turnbox{align-items:center;padding:calc(10 * var(--u)) calc(32 * var(--u))}
-body.big .turnbox>div:first-child{display:flex;align-items:center;gap:calc(26 * var(--u))}
-body.big .turnbox .tn{font-size:calc(52 * var(--u))}
-body.big .turnbox .ts{font-size:calc(28 * var(--u))}
-body.big .turnbox .tx{display:none}
-body.big .bar .nxt .st{font-size:calc(24 * var(--u))}
-body.big .shead,body.big .ctrl,body.big .sfoot,body.big .qsec,body.big .settings,body.big .offline{display:none!important}
-body.big .side .in{padding:calc(16 * var(--u))}
-body.big .keybox{flex-direction:column;align-items:flex-start;border:0;margin:0;gap:calc(6 * var(--u))}
-body.big .keybox .l{display:none}
-body.big .keybox .k{font-size:calc(38 * var(--u))}
-body.big .keybox img{width:100%;height:auto}
-body.big .keybox .pl{font-size:calc(16 * var(--u));color:var(--muted)}
-body.big.noqr .keybox img{display:none}
-.keybox .pl{display:none} body.big .keybox .pl{display:block}
-body.big .queue .qrow{flex-direction:column;align-items:flex-start;gap:0;padding:calc(10 * var(--u)) 0}
-body.big .queue .qrow:first-child{display:none}
-body.big .queue .qrow .qn{font-family:var(--sans);font-weight:400;font-size:calc(15 * var(--u));width:auto;color:var(--muted)!important}
-body.big .queue .qrow .qn::before{content:"คิว "}
-body.big .queue .qrow .qm small,body.big .queue .drag,body.big .queue .acts{display:none!important}
-body.big .queue .qrow .qm b{font-size:calc(22 * var(--u))}
-body.big #tvToasts{order:-1;margin:0 0 calc(12 * var(--u))}
-body.big .ttoast small{display:none}
+body.big .turnbox .ts{font-size:calc(28 * var(--u));-webkit-line-clamp:1}
+.bpin{display:none}
+.keybox .pl{display:none}
+body.big .bpin{display:flex;flex:none;align-items:center;gap:calc(12 * var(--u));padding:0 calc(16 * var(--u));background:var(--panel);border-left:1px solid var(--line)}
+.bpin img{height:calc(62 * var(--u));aspect-ratio:1;background:#fff;padding:calc(4 * var(--u));border-radius:calc(4 * var(--u))}
+body.noqr .bpin img{display:none}
+.bpin .l{font-size:calc(14 * var(--u));color:var(--muted);line-height:1.3}
+.bpin .k{font-family:var(--mono);font-weight:700;font-size:calc(28 * var(--u));color:var(--accent-text);line-height:1.1}
+.ticker{display:none}
+body.big .ticker{display:flex;flex:none;height:calc(42 * var(--u));align-items:center;background:var(--panel);border-top:1px solid var(--line);overflow:hidden}
+body.big .ticker.empty{display:none}
+.ticker .tk-l{flex:none;height:100%;display:flex;align-items:center;padding:0 calc(18 * var(--u));background:var(--panel2);font-size:calc(17 * var(--u));font-weight:700;color:var(--accent-text);border-right:1px solid var(--line)}
+.ticker .tk-run{flex:1;min-width:0;overflow:hidden;position:relative;height:100%;display:flex;align-items:center}
+.ticker .tk-in{display:inline-flex;white-space:nowrap;animation:tk var(--dur,30s) linear infinite;will-change:transform}
+.ticker .tk-in span{padding-right:calc(48 * var(--u));font-size:calc(19 * var(--u))}
+.ticker .tk-in i{font-style:normal;font-family:var(--mono);font-weight:700;color:var(--accent-text);margin-right:calc(8 * var(--u))}
+.ticker .tk-in b{font-weight:700}
+.ticker .tk-in .nx i{font-family:var(--sans);background:var(--accent);color:var(--accent-ink);padding:0 calc(8 * var(--u));border-radius:calc(4 * var(--u))}
+.ticker .tk-in small{color:var(--muted);font-size:calc(17 * var(--u));margin-left:calc(8 * var(--u))}
+.ticker .tk-msg{position:absolute;inset:0;display:flex;align-items:center;gap:calc(10 * var(--u));padding:0 calc(18 * var(--u));background:var(--panel);font-size:calc(19 * var(--u));font-weight:600}
+.ticker .tk-msg:empty{display:none}
+.ticker .tk-msg small{color:var(--muted);font-weight:400}
+.ticker .tk-msg .ico{width:calc(20 * var(--u));height:calc(20 * var(--u))}
+body.big .ticker.msg{display:flex}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.ticker .tk-in{animation:none}}
 
 /* ก่อนเริ่ม */
 .start{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;background:var(--bg)}
@@ -211,19 +220,23 @@ body.big .ttoast small{display:none}
 <div class="tv">
   <div class="stagecol">
     <div class="stage" id="stage"><div id="player"></div></div>
+    <div class="ticker empty" id="ticker"><div class="tk-l">คิวถัดไป</div><div class="tk-run"><div class="tk-in" id="tkIn"></div><div class="tk-msg" id="tkMsg"></div></div></div>
     <div class="bar" id="bar" style="position:relative">
       <div class="cur">
-        <div><div class="lbl"><span class="live-dot"></span>กำลังร้อง</div><div class="big" id="barName"></div></div>
-        <div class="sline"><div class="song-now" id="barTitle"></div><div class="time" id="barTime"></div></div>
+        <img class="th" id="barThumb" alt="" src="">
+        <div class="tx2"><div class="lbl"><span class="live-dot"></span>กำลังร้อง · <b id="barName"></b></div><div class="song-now" id="barTitle"></div></div>
+        <div class="time" id="barTime"></div>
       </div>
       <div class="nxt" id="barNext">
-        <div><div class="lbl" id="nextLbl">คนต่อไป เตรียมตัวได้เลย</div><div class="big" id="nextName"></div></div>
-        <div class="st" id="nextTitle"></div>
+        <img class="th" id="nextThumb" alt="" src="">
+        <div class="tx2"><div class="lbl"><span id="nextLbl" style="flex:none">ต่อไป ·</span><b id="nextName"></b></div><div class="st" id="nextTitle"></div></div>
       </div>
       <div class="turnbox">
-        <div style="min-width:0"><div class="tl">ถึงตาร้องแล้ว รับไมค์เลย</div><div class="tn" id="turnName"></div></div>
-        <div class="tr"><div class="ts" id="turnSong"></div><div class="tx" id="turnNext"></div></div>
+        <img class="th" id="turnThumb" alt="" src="">
+        <div class="tm"><div class="tl">ถึงตา <span id="turnName"></span> แล้ว</div><div class="ts" id="turnSong"></div></div>
+        <div class="tx" id="turnNext"></div>
       </div>
+      <div class="bpin"><img id="bQr" alt="QR เข้าห้อง"><div><div class="l">สแกนจองเพลง<br>หรือใส่ PIN</div><div class="k" id="bKey">------</div></div></div>
     </div>
   </div>
   <aside class="side" id="side">
@@ -290,6 +303,12 @@ const socket = connectRoom({ room: roomId });
 
 // แจ้งเตือนบนจอ อยู่ในแถบขวา (ไม่ทับวิดีโอ)
 function tvToast(msg, type = 'info', sub = '') {
+  // จอใหญ่ไม่มีแถบขวา ให้ขึ้นแทนตัววิ่งชั่วคราว
+  const m = $('#tkMsg');
+  m.innerHTML = `${icon(type === 'ok' ? 'check' : type === 'error' ? 'warn' : 'vol')}<span></span>${sub ? '<small></small>' : ''}`;
+  m.querySelector('span').textContent = msg; if (sub) m.querySelector('small').textContent = sub;
+  $('#ticker').classList.add('msg'); clearTimeout(m._t);
+  m._t = setTimeout(() => { m.innerHTML = ''; $('#ticker').classList.remove('msg'); }, 4500);
   const box = $('#tvToasts');
   const t = document.createElement('div');
   t.className = 'ttoast ' + type;
@@ -304,7 +323,7 @@ function setKey(k) {
   key = k; saveHostRoom({ id: roomId, pin: k });
   $('#key').textContent = k; $('#idleKey').textContent = k; $('#setPin').value = k; updPinBtn();
   const qr = '/api/qr?text=' + encodeURIComponent(joinUrl(k));
-  $('#qr').src = qr; $('#idleQr').src = qr;
+  $('#qr').src = qr; $('#idleQr').src = qr; $('#bQr').src = qr; $('#bKey').textContent = k;
 }
 setKey(key);
 baseReady.then(() => setKey(key));
@@ -362,7 +381,7 @@ function setBig(on, by) {
   sendScreen();
   localStorage.setItem('k_big', on ? '1' : '0');
   if (on) $('#side').classList.remove('set', 'pass');
-  tvToast(on ? 'โหมดจอใหญ่' : 'แสดงคิวเพลงด้านข้าง', 'info', by ? `${by} สลับจากมือถือ` : '');
+  tvToast(on ? 'โหมดจอใหญ่' : 'แสดงแถบคิวด้านขวา', 'info', by ? `${by} สลับจากมือถือ` : '');
 }
 document.body.classList.toggle('big', localStorage.getItem('k_big') === '1');
 function goFullscreen() {
@@ -398,11 +417,25 @@ function render(s) {
   syncPlayer();
 }
 
+function setThumb(sel, id) { const el = $(sel), src = id ? `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg` : ''; if (el.getAttribute('src') !== src) el.setAttribute('src', src); }
+
+function renderTicker(s) {
+  const list = s.queue.slice(0, 5);
+  $('#ticker').classList.toggle('empty', !list.length);
+  const one = list.map((q, i) => `<span${i ? '' : ' class="nx"'}><i>${i ? i + 1 : 'ต่อไป'}</i><b>${esc(q.title)}</b><small>${esc(q.byName)}${i ? '' : ' เตรียมตัว'}</small></span>`).join('');
+  const html = one + one; // ซ้ำ 2 ชุดให้วิ่งต่อเนื่อง
+  const el = $('#tkIn');
+  if (el.innerHTML === html) return;
+  el.innerHTML = html;
+  requestAnimationFrame(() => el.style.setProperty('--dur', Math.max(12, el.scrollWidth / 2 / 90) + 's'));
+}
+
 function renderQueue(s = state) {
+  if (s) renderTicker(s);
   if (!s || $('#queue').classList.contains('sorting')) return; // กำลังลากอยู่ ค่อยวาดตอนปล่อย
   $('#queue').innerHTML = s.queue.length
     ? s.queue.map((q, i) => qrowHtml(q, i + 1, {
-        drag: true,
+        drag: true, thumb: true,
         actions: `<span class="acts">${i > 0 ? `<button class="iconbtn" data-pin="${esc(q.id)}" aria-label="เล่นเป็นเพลงถัดไป">${icon('up')}</button>` : ''}<button class="iconbtn del" data-del="${esc(q.id)}" aria-label="ลบ">${icon('trash')}</button></span>`,
       })).join('')
     : '<div class="empty">ยังไม่มีเพลงในคิว ให้เพื่อนสแกน QR แล้วจองได้เลย</div>';
@@ -414,18 +447,20 @@ function syncPlayer() {
   $('#idle').classList.toggle('hidden', !!np || !started || idleDismissed);
   if (!np) {
     currentSongId = null; if (playerReady) player.stopVideo();
-    $('#barName').textContent = '—'; $('#barTitle').textContent = 'ยังไม่มีเพลง จองจากมือถือได้เลย'; $('#barTime').textContent = '';
+    $('#barName').textContent = '—'; $('#barTitle').textContent = 'ยังไม่มีเพลง จองจากมือถือได้เลย'; $('#barTime').textContent = ''; setThumb('#barThumb', null);
   } else {
     $('#barName').textContent = np.byName;
     $('#barTitle').textContent = np.title;
     $('#turnName').textContent = np.byName; $('#turnSong').textContent = np.title;
+    setThumb('#barThumb', np.videoId); setThumb('#turnThumb', np.videoId);
   }
   const next = state && state.queue[0];
   $('#barNext').classList.toggle('none', !next);
-  $('#nextLbl').textContent = next ? (document.body.classList.contains('big') ? 'คนต่อไป' : 'คนต่อไป เตรียมตัวได้เลย') : 'คนต่อไป';
+  $('#nextLbl').textContent = 'ต่อไป ·';
+  setThumb('#nextThumb', next && next.videoId);
   $('#nextName').textContent = next ? next.byName : 'ยังว่าง';
   $('#nextTitle').textContent = next ? next.title : 'สแกน QR แล้วจองต่อได้เลย';
-  $('#turnNext').textContent = next ? `ต่อจากนี้ ${next.byName}` : '';
+  $('#turnNext').textContent = next ? `ต่อไป ${next.byName}` : '';
   if (!np || !playerReady || !started || np.id === currentSongId) return;
   currentSongId = np.id;
   player.loadVideoById(np.videoId);
