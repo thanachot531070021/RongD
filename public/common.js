@@ -60,6 +60,7 @@ function dialog(o = {}) {
       if (o.input.maxLength) inp.maxLength = o.input.maxLength;
       if (o.input.numeric) { inp.inputMode = 'numeric'; inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ''); }; }
     }
+    if (o.content) back.querySelector('.dlg-btns').before(o.content);
     const cp = back.querySelector('.dlg-copytext');
     if (cp) cp.value = o.copy;
     document.body.appendChild(back);
@@ -113,12 +114,16 @@ function connectRoom(query) {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     ws = new WebSocket(`${proto}//${location.host}/ws?${new URLSearchParams(query)}`);
     ws.onopen = () => { retry = 0; fire('connect'); };
+    // ส่ง ping ทุก 25 วิ กันการเชื่อมต่อหลุด (เซิร์ฟเวอร์ตอบเองโดยไม่ปลุกห้อง จึงไม่เสียค่าใช้จ่าย)
+    clearInterval(ws._ping);
+    ws._ping = setInterval(() => { if (ws.readyState === 1) ws.send('ping'); }, 25000);
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'ack') { const cb = pending.get(m.rid); pending.delete(m.rid); cb && cb(m); return; }
       fire(m.t, m.d);
     };
     ws.onclose = (e) => {
+      clearInterval(ws._ping);
       fire('disconnect');
       if (closed) return;
       if (e.code === 1000 && e.reason === 'room deleted') return;
@@ -143,7 +148,8 @@ const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefaul
 
 function songHtml(s, i, opts = {}) {
   const me = s.byId === userId();
-  return `<div class="song" data-id="${esc(s.id)}">
+  return `<div class="song" data-id="${esc(s.id)}"${opts.drag ? ' data-qi="1"' : ''}>
+    ${opts.drag ? '<div class="drag" title="ลากเพื่อเลื่อนคิว" aria-label="ลากเพื่อเลื่อนคิว"><span></span><span></span><span></span></div>' : ''}
     ${i != null ? `<div class="num ${opts.live ? 'live' : ''}">${i}</div>` : ''}
     <img src="${thumb(s.videoId)}" alt="" loading="lazy">
     <div class="meta">
@@ -152,4 +158,84 @@ function songHtml(s, i, opts = {}) {
     </div>
     ${opts.actions ? `<div class="actions">${opts.actions}</div>` : ''}
   </div>`;
+}
+
+// ---------- ผู้สนับสนุน (แสดงบนมือถือ/หน้าแรกเท่านั้น ไม่อยู่บนหรือรอบวิดีโอ) ----------
+async function renderSponsor(el, placement) {
+  if (!el) return;
+  const j = await fetch('/api/sponsor?placement=' + placement).then(r => r.json()).catch(() => null);
+  const sp = j && j.sponsor;
+  if (!sp) { el.innerHTML = ''; return; }
+  el.innerHTML = `<a class="sponsor" href="${esc(sp.href)}" target="_blank" rel="sponsored noopener">
+    ${sp.image && /^https:\/\//.test(sp.image) ? `<img src="${esc(sp.image)}" alt="" loading="lazy">` : ''}
+    <span class="sp-meta"><span class="sp-label">${esc(sp.label)}</span><b>${esc(sp.title)}</b>${sp.body ? `<small>${esc(sp.body)}</small>` : ''}</span>
+    <span class="sp-go">ดู</span></a>`;
+}
+
+// ---------- เลี้ยงกาแฟ: QR พร้อมเพย์ เลือกยอดเอง ----------
+async function tipDialog() {
+  const el = document.createElement('div');
+  el.innerHTML = `<div class="tip-amts">${[20, 39, 59, 99].map(a => `<button class="btn small ghost" data-a="${a}">฿${a}</button>`).join('')}<button class="btn small ghost" data-a="0">ใส่เอง</button></div>
+    <div class="payqr"><img alt="QR พร้อมเพย์" id="tipQr"></div>
+    <p class="muted" id="tipNote" style="text-align:center;font-size:.85rem;margin:0 0 8px"></p>`;
+  const load = async (a) => {
+    el.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', +b.dataset.a === a));
+    const j = await fetch('/api/tip?amount=' + a).then(r => r.json()).catch(() => null);
+    if (!j || !j.qr) { el.querySelector('#tipNote').textContent = 'ยังไม่เปิดรับ'; return; }
+    el.querySelector('#tipQr').src = j.qr;
+    el.querySelector('#tipNote').textContent = (a ? `฿${a} · ` : 'ใส่ยอดเองในแอปธนาคาร · ') + (j.payee ? 'ชื่อบัญชี ' + j.payee : 'พร้อมเพย์');
+  };
+  el.onclick = (e) => { const b = e.target.closest('[data-a]'); if (b) load(+b.dataset.a); };
+  load(39);
+  await dialog({ title: 'เลี้ยงกาแฟทีมร้องคิว', message: 'ร้องคิวใช้ฟรี ถ้าชอบ ช่วยค่าเซิร์ฟเวอร์ได้ตามใจ ขอบคุณมากครับ', content: el, alert: true, confirmText: 'ปิด' });
+}
+
+// ---------- ลากเลื่อนคิว (เมาส์และนิ้ว) ----------
+// จับที่ปุ่ม .drag ของแถว [data-qi] แล้วลาก เมื่อปล่อยจะเรียก onMove(id, ตำแหน่งใหม่นับจาก 0)
+function enableQueueDrag(box, onMove) {
+  let drag = null;
+  const rows = () => [...box.querySelectorAll('.song[data-qi]')];
+  box.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('.drag'); if (!h || drag) return;
+    const row = h.closest('.song[data-qi]'); if (!row) return;
+    e.preventDefault();
+    const list = rows();
+    drag = { row, id: row.dataset.id, from: list.indexOf(row), to: list.indexOf(row), y0: e.clientY, pid: e.pointerId,
+             mids: list.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), h: list.length > 1 ? Math.abs(list[1].getBoundingClientRect().top - list[0].getBoundingClientRect().top) : row.getBoundingClientRect().height };
+    drag.sc = box.closest('.body') || document.scrollingElement; drag.s0 = drag.sc.scrollTop;
+    h.setPointerCapture(e.pointerId);
+    row.classList.add('dragging'); box.classList.add('sorting');
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const dy = e.clientY - drag.y0 + (drag.sc.scrollTop - drag.s0); // รวมระยะที่หน้าเลื่อนระหว่างลาก
+    drag.row.style.transform = `translateY(${dy}px)`;
+    const y = drag.mids[drag.from] + dy;
+    let to = drag.mids.filter(m => m < y).length;
+    if (to > drag.from) to -= 1; // ไม่นับแถวตัวเอง
+    to = Math.max(0, Math.min(drag.mids.length - 1, to));
+    if (to !== drag.to) {
+      drag.to = to;
+      rows().forEach((r, i) => {
+        if (r === drag.row) return;
+        let shift = 0;
+        if (drag.from < to && i > drag.from && i <= to) shift = -drag.h;
+        if (drag.from > to && i >= to && i < drag.from) shift = drag.h;
+        r.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+    }
+    // เลื่อนหน้าจออัตโนมัติเมื่อลากไปใกล้ขอบ
+    const edge = 60, vh = window.innerHeight;
+    if (e.clientY < edge) drag.sc.scrollBy(0, -12); else if (e.clientY > vh - edge) drag.sc.scrollBy(0, 12);
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const { id, from, to } = drag; drag = null;
+    rows().forEach(r => { r.style.transform = ''; r.classList.remove('dragging'); });
+    box.classList.remove('sorting');
+    if (to !== from) onMove(id, to);
+    box.dispatchEvent(new Event('dragdone')); // ให้หน้าวาดคิวล่าสุดที่อาจมาระหว่างลาก
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
 }

@@ -11,9 +11,6 @@ body{overflow:hidden}
 /* โหมดจอใหญ่: ซ่อนแถบด้านขวา ให้วิดีโอเต็มหน้าต่าง (สั่งจากรีโมทได้) */
 body.big .tv{grid-template-columns:1fr}
 body.big .side{display:none}
-.pinchip{position:absolute;top:16px;right:16px;z-index:3;background:#000b;border:1px solid var(--line);padding:6px 12px;border-radius:6px;font-size:.85rem;display:none}
-.pinchip b{font-family:var(--mono);color:var(--accent);letter-spacing:.12em;margin-left:6px}
-body.big .pinchip.on{display:block}
 .start label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer}
 .stage{position:relative;background:#000}
 #player,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
@@ -30,11 +27,20 @@ body.big .pinchip.on{display:block}
 .keybox{display:flex;gap:14px;align-items:center;margin-top:14px}
 .keybox img{width:84px;height:84px;background:#fff;border-radius:4px;padding:4px}
 .keybox .key{font-size:1.7rem;color:var(--accent)}
-.np{position:absolute;left:0;bottom:6vh;display:flex;align-items:stretch;max-width:75%;transition:opacity .5s,transform .5s}
-.np .tag{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:10px 14px;display:flex;align-items:center;font-size:.85rem;letter-spacing:.04em}
-.np .txt{background:#000d;padding:8px 18px;font-size:1.05rem;line-height:1.35}
-.np .txt small{display:block;color:var(--muted);font-size:.82rem}
-.np.off{opacity:0;transform:translateX(-20px)}
+/* แถบล่าง: อยู่นอกกรอบวิดีโอเสมอ (นโยบาย YouTube ห้ามวางอะไรทับ player) */
+.stagecol{display:flex;flex-direction:column;min-width:0;min-height:0;background:#000}
+.stagecol .stage{flex:1;min-height:0}
+.bar{display:none;align-items:stretch;gap:0;background:var(--bg);border-top:1px solid var(--line);min-height:56px}
+.bar.on{display:flex}
+.bar .tag{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:0 16px;display:flex;align-items:center;font-size:.9rem;max-width:30%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .txt{flex:1;min-width:0;padding:8px 16px;display:flex;flex-direction:column;justify-content:center}
+.bar .txt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.02rem}
+.bar .txt small{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .pin{display:flex;align-items:center;gap:8px;padding:0 16px;border-left:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.bar .pin b{font-family:var(--mono);color:var(--accent);font-size:1.1rem;letter-spacing:.1em}
+.bar .brand{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--line);font-weight:700;font-size:.9rem}
+.plan{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 12px;border:1px dashed var(--line);border-radius:6px;font-size:.85rem}
+.plan.pass{border-style:solid;border-color:var(--accent)}
 .ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
 .start{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#121110f2}
 .start .btn{font-size:1.25rem;padding:16px 34px}
@@ -44,6 +50,7 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
 </style>
 </head><body>
 <div class="tv">
+  <div class="stagecol" id="stagecol">
   <div class="stage" id="stage">
     <div id="player"></div>
     <div class="idle" id="idle">
@@ -55,13 +62,18 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
       </div>
       <div class="qr"><img id="idleQr" alt="QR เข้าห้อง"></div>
     </div>
-    <div class="np off" id="np"></div>
-    <div class="pinchip" id="pinchip">PIN<b id="chipKey"></b></div>
     <div class="start" id="start">
       <button class="btn" id="startBtn">เริ่มเล่นเพลง</button>
       <label><input type="checkbox" id="startFs" checked> เปิดแบบเต็มจอ (สลับจอใหญ่จากมือถือได้ทีหลัง)</label>
       <div class="muted" style="font-size:.85rem">เบราว์เซอร์ต้องให้กดหนึ่งครั้งก่อน ถึงจะเล่นเสียงได้</div>
     </div>
+  </div>
+  <div class="bar" id="bar">
+    <div class="tag" id="barName"></div>
+    <div class="txt"><b id="barTitle"></b><small id="barNext"></small></div>
+    <div class="pin">PIN<b id="chipKey"></b></div>
+    <div class="brand" id="barBrand">ร้องคิว</div>
+  </div>
   </div>
   <aside class="side">
     <div class="head">
@@ -75,6 +87,7 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px} summa
         <div><div class="label">PIN</div><div class="key" id="key">------</div>
           <div class="row" style="margin-top:6px;gap:6px"><button class="btn small ghost" id="copyBtn">คัดลอกลิงก์</button><button class="btn small ghost" id="regenBtn">เปลี่ยน PIN</button></div></div>
       </div>
+      <div class="plan" id="planBox"></div>
       <div class="ctrl">
         <button class="btn small ghost" id="pauseBtn">หยุด/เล่น</button>
         <button class="btn small ghost" id="restartBtn">เริ่มใหม่</button>
@@ -146,37 +159,89 @@ function goFullscreen() {
   const el = document.documentElement;
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
 }
+socket.on('passActivated', () => toast('เปิด Party Pass แล้ว ห้องนี้รับแขกได้มากขึ้น และไม่มีโลโก้บนจอ', 'ok'));
 socket.on('roomDeleted', () => { forgetHostRoom(roomId); location.href = '/'; });
 
 function render(s) {
   state = s;
   $('#roomName').textContent = s.name; $('#idleName').textContent = s.name; document.title = s.name + ' - จอเล่นเพลง';
   $('#qCount').textContent = s.queue.length; $('#mCount').textContent = s.members.length;
+  renderPlan(s.plan);
   $('#setFair').checked = s.settings.fairQueue; $('#setSkip').checked = s.settings.guestsCanSkip; $('#setMax').value = s.settings.maxPerPerson;
+  renderQueue(s);
+  syncPlayer();
+}
+
+function renderQueue(s = state) {
+  if (!s || $('#queue').classList.contains('sorting')) return; // กำลังลากอยู่ ค่อยวาดตอนปล่อย
   const np = s.nowPlaying;
   $('#queue').innerHTML =
     (np ? songHtml(np, '●', { live: true }) : '') +
     (s.queue.length ? s.queue.map((q, i) => songHtml(q, String(i + 1).padStart(2, '0'), {
+      drag: true,
       actions: `${i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>`
     })).join('') : '<div class="empty">ยังไม่มีเพลงในคิว ให้เพื่อนสแกน QR แล้วจองได้เลย</div>');
-  syncPlayer();
 }
 
 function syncPlayer() {
   const np = state && state.nowPlaying;
   $('#idle').classList.toggle('hidden', !!np);
-  $('#pinchip').classList.toggle('on', !!np);
-  if (!np) { currentSongId = null; if (playerReady) player.stopVideo(); $('#np').classList.add('off'); return; }
+  $('#bar').classList.toggle('on', !!np);
+  if (!np) { currentSongId = null; if (playerReady) player.stopVideo(); return; }
+  const next = state.queue[0];
+  $('#barName').textContent = np.byName;
+  $('#barTitle').textContent = np.title;
+  $('#barNext').textContent = next ? `ถัดไป ${next.byName} · ${next.title}` : 'ยังไม่มีเพลงถัดไป จองเพิ่มได้จากมือถือ';
   if (!playerReady || !started || np.id === currentSongId) return;
   currentSongId = np.id;
   player.loadVideoById(np.videoId);
-  const next = state.queue[0];
-  showNp(`<div class="tag">${esc(np.byName)}</div><div class="txt">${esc(np.title)}${next ? `<small>ถัดไป ${esc(next.byName)} · ${esc(next.title)}</small>` : ''}</div>`);
 }
-let npTimer;
-function showNp(html) {
-  const el = $('#np'); el.innerHTML = html; el.classList.remove('off');
-  clearTimeout(npTimer); npTimer = setTimeout(() => el.classList.add('off'), 10000);
+
+// ---------- แพ็กเกจ / Party Pass ----------
+let info = { passPrice: 39, passHours: 24, payments: false };
+fetch('/api/info').then(r => r.json()).then(j => { info = { ...info, ...j }; if (state) renderPlan(state.plan); }).catch(() => {});
+function fmtLeft(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที`;
+}
+function renderPlan(plan) {
+  if (!plan) return;
+  const box = $('#planBox');
+  $('#barBrand').classList.toggle('hidden', !plan.branding);
+  if (plan.tier === 'pass') {
+    box.className = 'plan pass';
+    box.innerHTML = `<span><b style="color:var(--accent)">Party Pass</b> · เหลือ ${fmtLeft(plan.until - Date.now())} · แขกได้ ${plan.maxGuests} คน</span>`;
+  } else {
+    box.className = 'plan';
+    box.innerHTML = `<span class="muted">แพ็กเกจฟรี · แขกได้ ${plan.maxGuests} คน</span>` +
+      (info.payments ? `<button class="btn small" id="buyBtn">Party Pass ฿${info.passPrice}</button>` : '');
+    const b = $('#buyBtn'); if (b) b.onclick = buyPass;
+  }
+}
+setInterval(() => state && renderPlan(state.plan), 60000);
+
+async function buyPass() {
+  const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId, hostToken: host.hostToken }) });
+  const o = await r.json().catch(() => ({}));
+  if (!r.ok) return toast(o.error || 'สร้างคำสั่งซื้อไม่สำเร็จ', 'error');
+  const el = document.createElement('div');
+  el.innerHTML = `<div class="payqr"><img alt="QR PromptPay" src="${esc(o.qr)}"></div>
+    <div class="payamt">฿${esc(o.amount)}</div>
+    <p class="muted" style="text-align:center;font-size:.85rem;margin:6px 0 12px">โอนให้ตรงยอดนี้ (รวมเศษสตางค์) ${o.payee ? 'ชื่อบัญชี ' + esc(o.payee) : ''}<br>
+    ใช้ได้ ${o.passHours} ชม. ไม่ต่ออายุอัตโนมัติ · ห้องจะอัปเกรดเองเมื่อยืนยันยอดแล้ว</p>
+    <div class="label" style="text-align:center" id="payStatus">รอการชำระเงิน · เลขที่ ${esc(o.id)}</div>`;
+  let stop = false;
+  const poll = async () => {
+    while (!stop) {
+      await new Promise(r => setTimeout(r, 5000));
+      const j = await fetch(`/api/orders/${o.id}?roomId=${roomId}`).then(r => r.json()).catch(() => null);
+      if (j && j.status === 'paid') { stop = true; document.querySelector('.dlg-back [data-v="1"]')?.click(); toast('ได้รับเงินแล้ว เปิด Party Pass เรียบร้อย', 'ok'); }
+      if (j && j.status === 'expired') { const s = el.querySelector('#payStatus'); if (s) s.textContent = 'QR หมดเวลาแล้ว ปิดแล้วกดซื้อใหม่ได้'; }
+    }
+  };
+  poll();
+  await dialog({ title: `Party Pass ฿${info.passPrice}`, message: 'สแกนด้วยแอปธนาคารเพื่อจ่ายผ่านพร้อมเพย์', content: el, alert: true, confirmText: 'ปิด' });
+  stop = true;
 }
 
 // YouTube player (ใช้โดเมน youtube-nocookie)
@@ -221,6 +286,8 @@ $('#regenBtn').onclick = async () => {
   if (!pin) return;
   socket.emit('changePin', pin, (r) => { if (r.ok) { setKey(r.pin); toast('เปลี่ยน PIN เป็น ' + r.pin + ' แล้ว', 'ok'); } else toast(r.error, 'error'); });
 };
+enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
+$('#queue').addEventListener('dragdone', () => renderQueue());
 $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) socket.emit('remove', b.dataset.del);

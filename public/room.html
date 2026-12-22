@@ -24,7 +24,7 @@
       <a href="/" class="btn small ghost">ออก</a>
     </div>
     <div class="npcard" id="npcard" style="margin-top:10px"></div>
-    <div class="row hidden" id="hostbar" style="margin-top:8px;gap:6px">
+    <div class="row" id="hostbar" style="margin-top:8px;gap:6px">
       <span class="label" style="flex:1">ควบคุมจอเล่นเพลง</span>
       <button class="btn small ghost" data-tv="bigscreen">สลับจอใหญ่</button>
     </div>
@@ -44,6 +44,8 @@
       <span class="muted" id="limitInfo"></span>
     </div>
     <div id="results"><div class="empty">พิมพ์ชื่อเพลงที่อยากร้อง แล้วกดจองเข้าคิวได้เลย</div></div>
+    <div id="sponsor"></div>
+    <div class="muted" style="font-size:.8rem;text-align:center;margin:18px 0 8px" id="tipRow">ร้องคิวใช้ฟรี · <button class="tiplink" id="tipBtn">เลี้ยงกาแฟทีมงาน</button></div>
   </section>
 
   <section id="tab-queue" class="hidden">
@@ -127,7 +129,6 @@ function render(s) {
   const np = s.nowPlaying;
   const canCtrl = np && (isHost || np.byId === userId());
   const canSkip = np && (canCtrl || s.settings.guestsCanSkip);
-  $('#hostbar').classList.toggle('hidden', !isHost);
   $('#npcard').innerHTML = np
     ? `<img src="${thumb(np.videoId)}" alt=""><div style="flex:1;min-width:0"><div class="muted" style="font-size:.75rem"><span class="live-dot"></span>${np.byId === userId() ? 'ตาคุณร้องแล้ว' : 'กำลังร้อง · ' + esc(np.byName)}</div><div class="t">${esc(np.title)}</div></div>
        <div class="actions">${canCtrl ? '<button class="btn ghost small" data-ctrl="pause">หยุด</button><button class="btn ghost small" data-ctrl="restart">ใหม่</button>' : ''}${canSkip ? '<button class="btn small" data-ctrl="skip">ข้าม</button>' : ''}</div>`
@@ -137,12 +138,15 @@ function render(s) {
 }
 
 function renderQueue() {
+  if ($('#queue').classList.contains('sorting')) return; // กำลังลากอยู่ ค่อยวาดตอนปล่อย
   const s = state;
   const myIdx = s.queue.findIndex(q => q.byId === userId());
   $('#queue').innerHTML = s.queue.length
     ? (myIdx >= 0 ? `<div class="turn">${myIdx === 0 ? 'เพลงถัดไปเป็นของคุณ เตรียมไมค์ได้เลย' : `อีก ${myIdx} เพลงถึงตาคุณ`}</div>` : '') +
-      (s.settings.fairQueue ? '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">คิวจัดให้ผลัดกันร้องคนละเพลงอัตโนมัติ</div>' : '') +
+      (isHost ? '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">ลากที่ขีดด้านซ้ายเพื่อเลื่อนคิว' + (s.settings.fairQueue ? ' เพลงที่จองใหม่จะต่อท้ายส่วนที่คุณจัดไว้' : '') + '</div>'
+        : s.settings.fairQueue ? '<div class="muted" style="font-size:.8rem;margin:0 4px 6px">คิวจัดให้ผลัดกันร้องคนละเพลงอัตโนมัติ</div>' : '') +
       s.queue.map((q, i) => songHtml(q, String(i + 1).padStart(2, '0'), {
+        drag: isHost,
         actions: (q.byId === userId() || isHost)
           ? `${isHost && i > 0 ? `<button class="btn ghost icon" data-pin="${esc(q.id)}" title="เล่นเป็นเพลงถัดไป">↑</button>` : ''}<button class="btn ghost icon" data-del="${esc(q.id)}" title="ลบ">×</button>` : ''
       })).join('')
@@ -177,6 +181,12 @@ $('#searchForm').onsubmit = async (e) => {
   }
 };
 
+// ผู้สนับสนุน + เลี้ยงกาแฟ (อยู่บนมือถือเท่านั้น ไม่อยู่บนจอวิดีโอ)
+renderSponsor($('#sponsor'), 'remote');
+setInterval(() => renderSponsor($('#sponsor'), 'remote'), 5 * 60 * 1000);
+fetch('/api/info').then(r => r.json()).then(j => { if (!j.tips) $('#tipRow').classList.add('hidden'); }).catch(() => {});
+$('#tipBtn').onclick = tipDialog;
+
 // จำว่าติ๊ก "เฉพาะคาราโอเกะ" ไว้หรือไม่ และค้นหาใหม่ทันทีเมื่อเปลี่ยน
 $('#karaokeOnly').checked = localStorage.getItem('k_karaoke') !== '0';
 $('#karaokeOnly').onchange = (e) => {
@@ -193,6 +203,8 @@ $('#results').onclick = (e) => {
     toast(r.position ? `จองแล้ว อยู่คิวที่ ${r.position}` : 'ถึงตาคุณร้องแล้ว', 'ok');
   });
 };
+enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
+$('#queue').addEventListener('dragdone', () => state && renderQueue());
 $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) socket.emit('remove', b.dataset.del);

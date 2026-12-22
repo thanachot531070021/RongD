@@ -54,6 +54,12 @@
     <div class="label" style="margin-bottom:6px">ห้องของฉัน</div>
     <div id="myRooms"></div>
   </section>
+  <div id="sponsor" style="margin-top:28px"></div>
+  <footer class="muted" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:.8rem;display:flex;gap:16px;flex-wrap:wrap">
+    <span>ใช้ฟรี แขกได้ 15 คน · Party Pass รับได้ 50 คน ไม่มีโลโก้บนจอ ไม่ต่ออายุอัตโนมัติ</span>
+    <a href="/privacy.html" style="text-decoration:underline">นโยบายความเป็นส่วนตัว</a>
+    <button class="tiplink hidden" id="tipBtn">เลี้ยงกาแฟทีมงาน</button>
+  </footer>
 </div>
 <script src="/common.js"></script>
 <script>
@@ -92,5 +98,8 @@ $('#myRooms').onclick = async (e) => {
   if (ok) { forgetHostRoom(id); renderMine(); toast('เอาออกจากรายการแล้ว', 'ok'); }
 };
 renderMine();
+renderSponsor($('#sponsor'), 'home');
+fetch('/api/info').then(r => r.json()).then(j => { if (j.tips) $('#tipBtn').classList.remove('hidden'); }).catch(() => {});
+$('#tipBtn').onclick = tipDialog;
 </script>
 </body></html>

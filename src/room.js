@@ -1,6 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const ROOM_TTL_MS = 3 * 24 * 60 * 60 * 1000; // ห้องที่ไม่มีใครใช้ 3 วันจะถูกลบ
+// แพ็กเกจ: ฟรี vs Party Pass (ขายฟีเจอร์ของเจ้าของห้อง ไม่ได้ขายการดูวิดีโอ ตามนโยบาย YouTube III.F.3)
+export const PLANS = {
+  free: { maxGuests: 15, branding: true },
+  pass: { maxGuests: 50, branding: false },
+};
 const PIN_RE = /^\d{6}$/;
 const genId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 
@@ -10,6 +15,8 @@ export class Room extends DurableObject {
     super(ctx, env);
     this.room = null;
     ctx.blockConcurrencyWhile(async () => { this.room = (await ctx.storage.get('room')) || null; });
+    // ตอบ ping ของมือถือโดยไม่ต้องปลุก Durable Object (ไม่เสียค่า request/duration)
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
   // ---------- เรียกจาก Worker ----------
@@ -25,6 +32,29 @@ export class Room extends DurableObject {
 
   async info() {
     return this.room ? { name: this.room.name } : null;
+  }
+
+  // ตรวจว่าเป็นหัวหน้าห้องจริงไหม (ใช้ตอนสร้างคำสั่งซื้อ)
+  async verifyHost(hostToken) {
+    return !!this.room && !!hostToken && hostToken === this.room.hostToken
+      ? { name: this.room.name, plan: this.planInfo() } : null;
+  }
+
+  // เปิด Party Pass หลังจ่ายเงินแล้ว (ต่อเวลาจากของเดิมถ้ายังไม่หมด)
+  async activatePass(hours, orderId) {
+    if (!this.room) return false;
+    const base = Math.max(Date.now(), this.room.passUntil || 0);
+    this.room.passUntil = base + hours * 3600 * 1000;
+    this.room.passOrders = [...(this.room.passOrders || []), orderId].slice(-20);
+    await this.broadcast();
+    this.sendAll({ t: 'passActivated', d: { until: this.room.passUntil } });
+    return this.room.passUntil;
+  }
+
+  planInfo() {
+    const active = (this.room.passUntil || 0) > Date.now();
+    const tier = active ? 'pass' : 'free';
+    return { tier, until: active ? this.room.passUntil : null, ...PLANS[tier] };
   }
 
   async fetch(req) {
@@ -65,6 +95,17 @@ export class Room extends DurableObject {
         name: String(p.name || '').trim().slice(0, 30) || 'ผู้ร่วมร้อง',
         isHost, isTv: isHost && !!p.tv,
       };
+      // จำกัดจำนวนแขกตามแพ็กเกจ (หัวหน้าห้องและคนที่เคยอยู่ในห้องแล้วเข้าได้เสมอ)
+      if (!isHost) {
+        const members = this.members();
+        const known = members.some(m => m.id === att.userId);
+        const guests = members.filter(m => !m.isHost).length;
+        const plan = this.planInfo();
+        if (!known && guests >= plan.maxGuests) {
+          reply({ ok: false, error: `ห้องนี้เต็มแล้ว (${plan.maxGuests} คน) ให้หัวหน้าห้องอัปเกรด Party Pass เพื่อรับได้ถึง ${PLANS.pass.maxGuests} คน`, code: 'full' });
+          return;
+        }
+      }
       ws.serializeAttachment(att);
       reply({ ok: true, isHost, pin: isHost ? room.pin : undefined, state: this.publicState() });
       await this.broadcast();
@@ -105,11 +146,11 @@ export class Room extends DurableObject {
         return this.broadcast();
       }
       case 'pin': { // ดันเพลงขึ้นเป็นเพลงถัดไป
-        if (!canControl) return;
-        const s = room.queue.find(x => x.id === d); if (!s) return;
-        room.queue.forEach(x => { x.pinned = false; });
-        s.pinned = true;
-        this.reorderQueue();
+        if (!canControl || !this.moveSong(d, 0)) return;
+        return this.broadcast();
+      }
+      case 'move': { // ลากเลื่อนคิว: { id, to } (หัวหน้าห้องหรือจอเล่นเพลง)
+        if (!canControl || !d || !this.moveSong(d.id, d.to)) return;
         return this.broadcast();
       }
       case 'skip': {
@@ -126,9 +167,10 @@ export class Room extends DurableObject {
       }
       case 'control': { // หยุด/เล่น/เริ่มใหม่ ส่งต่อไปที่จอทีวี
         const own = room.nowPlaying && room.nowPlaying.byId === me.userId;
+        // สลับจอใหญ่: ทุกคนในห้องกดได้ / หยุด เล่น เริ่มใหม่: เฉพาะหัวหน้าห้องหรือคนที่กำลังร้อง
+        if (d === 'bigscreen') return this.sendAll({ t: 'control', d });
         if (!canControl && !own) return;
-        if (d === 'bigscreen' && !canControl) return; // สลับจอใหญ่ได้เฉพาะหัวหน้าห้อง
-        if (['pause', 'play', 'restart', 'bigscreen'].includes(d)) this.sendAll({ t: 'control', d });
+        if (['pause', 'play', 'restart'].includes(d)) this.sendAll({ t: 'control', d });
         return;
       }
       case 'settings': {
@@ -177,9 +219,25 @@ export class Room extends DurableObject {
   // ---------- คิวแบบผลัดกันร้อง ----------
   // ทุกคนได้ร้องคนละเพลงวนเป็นรอบ เพลงแรกของทุกคนมาก่อนเพลงที่สองของใครก็ตาม
   // คนที่เพิ่งได้ร้อง จะไปอยู่ท้ายรอบ ไม่ต้องแย่งกันกด
+  // เลื่อนเพลงไปตำแหน่ง to แล้วล็อกลำดับตั้งแต่บนสุดถึงเพลงที่ถูกจัดเอง
+  // เพลงที่อยู่ใต้ส่วนที่ล็อก (และเพลงที่จองเข้ามาใหม่) ยังจัดแบบผลัดกันร้องตามปกติ
+  moveSong(id, to) {
+    const room = this.room;
+    const from = room.queue.findIndex(x => x.id === id);
+    if (from < 0) return false;
+    to = Math.max(0, Math.min(room.queue.length - 1, Number(to) | 0));
+    const [s] = room.queue.splice(from, 1);
+    room.queue.splice(to, 0, s);
+    let last = to;
+    room.queue.forEach((x, i) => { if (x.pinned) last = Math.max(last, i); });
+    room.queue.forEach((x, i) => { x.pinned = i <= last ? i + 1 : false; });
+    this.reorderQueue();
+    return true;
+  }
+
   reorderQueue() {
     const room = this.room;
-    const pinned = room.queue.filter(s => s.pinned);
+    const pinned = room.queue.filter(s => s.pinned).sort((a, b) => Number(a.pinned) - Number(b.pinned));
     const rest = room.queue.filter(s => !s.pinned).sort((a, b) => a.addedAt - b.addedAt);
     if (!room.settings.fairQueue) { room.queue = [...pinned, ...rest]; return; }
     const lastSang = room.lastSang || {};
@@ -235,7 +293,7 @@ export class Room extends DurableObject {
   publicState() {
     const r = this.room;
     return {
-      id: r.id, name: r.name, settings: r.settings, nowPlaying: r.nowPlaying,
+      id: r.id, name: r.name, settings: r.settings, nowPlaying: r.nowPlaying, plan: this.planInfo(),
       queue: r.queue, history: r.history.slice(-20), members: this.members(),
     };
   }
