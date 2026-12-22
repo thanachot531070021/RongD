@@ -221,7 +221,7 @@ $('#fsBtn').onclick = () => {
   else { goFullscreen(); setBig(true); }
 };
 $('#copyBtn').onclick = async () => {
-  try { await navigator.clipboard.writeText(joinUrl(key)); toast('คัดลอกลิงก์เข้าห้องแล้ว', 'ok'); }
+  try { await navigator.clipboard.writeText(joinUrl(key)); flashDone($('#copyBtn'), '✓ คัดลอกแล้ว'); toast('คัดลอกลิงก์เข้าห้องแล้ว', 'ok'); }
   catch { dialog({ title: 'ลิงก์เข้าห้อง', message: 'คัดลอกลิงก์นี้ไปส่งให้เพื่อน', copy: joinUrl(key), alert: true, confirmText: 'ปิด' }); }
 };
 $('#regenBtn').onclick = async () => {
