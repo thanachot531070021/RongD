@@ -1,10 +1,12 @@
-// ค้นหาวิดีโอจาก YouTube ผ่าน YouTube Data API v3 เท่านั้น (ตามนโยบาย YouTube ห้าม scrape)
-// - search.list ใช้โควตาแยก ~100 ครั้ง/วัน จึงเก็บผลค้นหาไว้ใน D1 (ไม่เกิน 30 วันตามนโยบาย III.E.4.c)
-// - วางลิงก์ YouTube ใช้ videos.list (1 หน่วยจาก 10,000/วัน) ไม่กินโควตาค้นหา
+// ค้นหาวิดีโอจาก YouTube
+// - ถ้าตั้ง YT_API_KEY ไว้ ใช้ YouTube Data API v3 (search.list ~100 ครั้ง/วัน) โควตาหมดจะอ่านจากหน้าเว็บแทน
+// - ถ้าไม่มีคีย์ อ่านผลค้นหาจากหน้าเว็บ youtube.com โดยตรง แบบเดียวกับเว็บฟรี (ไม่ต้องมีคีย์)
+// - เก็บผลค้นหาไว้ใน D1 ไม่เกิน 30 วัน ลดการเรียกซ้ำ
 
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 วัน (นโยบายให้ไม่เกิน 30 วัน)
 const KARAOKE_RE = /karaoke|คาราโอเกะ|คาราโอเก|คาราโอเกต|instrumental|off\s*vocal|minus\s*one|backing\s*track|sing\s*along/i;
 const isKaraoke = (v) => KARAOKE_RE.test(v.title);
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 export class SearchError extends Error {
   constructor(message, code) { super(message); this.code = code; }
@@ -71,6 +73,45 @@ async function searchApi(q, apiKey) {
   }));
 }
 
+// ไม่มีคีย์: อ่านผลค้นหาจากหน้าเว็บ youtube.com
+async function searchScrape(q) {
+  const url = 'https://www.youtube.com/results?sp=EgIQAQ%253D%253D&search_query=' + encodeURIComponent(q);
+  const r = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'th-TH,th;q=0.9,en;q=0.8' } });
+  if (!r.ok) throw new SearchError('ค้นหาจาก YouTube ไม่สำเร็จ ลองใหม่อีกครั้ง', 'scrape');
+  const html = await r.text();
+  const m = html.match(/var ytInitialData\s*=\s*(\{.+?\});\s*<\/script>/s) ||
+            html.match(/ytInitialData"\]\s*=\s*(\{.+?\});\s*<\/script>/s);
+  if (!m) throw new SearchError('อ่านผลค้นหาจาก YouTube ไม่ได้ ลองใหม่อีกครั้ง', 'scrape');
+  const out = [];
+  (function walk(o) {
+    if (!o || typeof o !== 'object' || out.length >= 25) return;
+    if (o.videoRenderer && o.videoRenderer.videoId) {
+      const v = o.videoRenderer;
+      out.push({
+        videoId: v.videoId,
+        title: (v.title && (v.title.runs || []).map(x => x.text).join('')) || '',
+        channel: (v.ownerText && v.ownerText.runs && v.ownerText.runs[0].text) || '',
+        duration: (v.lengthText && v.lengthText.simpleText) || '',
+        thumb: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`,
+      });
+      return;
+    }
+    for (const k in o) walk(o[k]);
+  })(JSON.parse(m[1]));
+  return out;
+}
+
+// ไม่มีคีย์: ชื่อคลิปจากลิงก์ผ่าน oEmbed
+async function videoFromLink(id) {
+  let title = 'YouTube ' + id, channel = '';
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' +
+      encodeURIComponent('https://www.youtube.com/watch?v=' + id), { headers: { 'user-agent': UA } });
+    if (r.ok) { const j = await r.json(); title = j.title || title; channel = j.author_name || ''; }
+  } catch (_) {}
+  return { videoId: id, title, channel, duration: '', thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` };
+}
+
 // แคชผลค้นหา: ในหน่วยความจำ (เร็ว) + D1 (ใช้ร่วมกันทุกเครื่อง ประหยัดโควตา)
 const mem = new Map();
 async function cacheGet(db, key) {
@@ -96,8 +137,9 @@ async function cachePut(db, key, items) {
 async function searchSongs(q, { karaokeOnly = true, apiKey, db, onApiCall } = {}) {
   const id = parseVideoId(q);
   if (id) {
+    if (!apiKey) return [await videoFromLink(id)];
     const items = await videoDetails([id], apiKey).catch(async (e) => {
-      if (e.code === 'nokey' || e.code === 'quota') return [{ videoId: id, title: 'YouTube ' + id, channel: '', duration: '', thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }];
+      if (e.code === 'quota' || e.code === 'api') return [await videoFromLink(id)];
       throw e;
     });
     if (!items.length) throw new SearchError('คลิปนี้เจ้าของไม่ให้เปิดนอก YouTube ลองคลิปอื่น', 'embed');
@@ -108,8 +150,15 @@ async function searchSongs(q, { karaokeOnly = true, apiKey, db, onApiCall } = {}
   const key = (karaokeOnly ? 'k:' : 'a:') + query;
   let items = await cacheGet(db, key);
   if (!items) {
-    if (onApiCall) onApiCall();
-    items = await searchApi(query, apiKey);
+    if (apiKey) {
+      if (onApiCall) onApiCall();
+      items = await searchApi(query, apiKey).catch((e) => {
+        if (e.code === 'quota' || e.code === 'api') return searchScrape(query);
+        throw e;
+      });
+    } else {
+      items = await searchScrape(query);
+    }
     if (karaokeOnly) items = items.filter(isKaraoke);
     await cachePut(db, key, items);
   }

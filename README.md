@@ -42,7 +42,7 @@ Durable Objects แบบ SQLite ใช้ได้ในแพ็กเกจ W
 
 | ชื่อ | ใช้ทำอะไร | จำเป็นไหม |
 |---|---|---|
-| `YT_API_KEY` | ค้นหาเพลงผ่าน YouTube Data API v3 (ไม่มีจะค้นด้วยชื่อไม่ได้ วางลิงก์ได้อย่างเดียว) | จำเป็น |
+| `YT_API_KEY` | ค้นหาเพลงผ่าน YouTube Data API v3 ถ้าไม่ใส่จะค้นจากหน้าเว็บ youtube.com แทน แบบเดียวกับเว็บฟรี | ไม่จำเป็น |
 | `PROMPTPAY_ID` | เบอร์มือถือหรือเลขบัตรประชาชนที่ผูกพร้อมเพย์ สำหรับสร้าง QR รับเงิน Party Pass | ถ้าจะขาย pass |
 | `PROMPTPAY_NAME` | ชื่อบัญชีที่โชว์ใต้ QR ให้คนจ่ายมั่นใจ | ไม่จำเป็น |
 | `ADMIN_TOKEN` | รหัสเข้าหน้าหลังบ้าน `/admin.html` (ตั้งยาว ๆ เดายาก) | ถ้าจะขาย pass |
@@ -67,7 +67,7 @@ Durable Objects แบบ SQLite ใช้ได้ในแพ็กเกจ W
 src/index.js     Worker: API, QR, ส่งต่อ WebSocket ไปที่ห้อง
 src/room.js      Durable Object ห้อง: คิวเพลง, ผู้ร่วมร้อง, ส่งสถานะเรียลไทม์
 src/registry.js  Durable Object ตัวเดียว: จับคู่ PIN กับห้อง กัน PIN ซ้ำ จำกัดการเดา PIN
-src/youtube.js   ค้นหาเพลงผ่าน YouTube Data API + แคชผลใน D1
+src/youtube.js   ค้นหาเพลง (YouTube Data API ถ้ามีคีย์ ไม่มีก็อ่านจากหน้าเว็บ) + แคชผลใน D1
 src/promptpay.js สร้าง QR พร้อมเพย์แบบระบุยอด
 src/schema.js    สร้างตาราง D1 อัตโนมัติ
 migrations/      โครงสร้างฐานข้อมูล D1
