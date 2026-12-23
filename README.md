@@ -26,7 +26,7 @@ npm run dev
 **ทางที่ 1: เชื่อม GitHub (deploy อัตโนมัติทุกครั้งที่ push)**
 1. Cloudflare Dashboard → Workers & Pages → Create → Import a repository → เลือก repo นี้
 2. Build command เว้นว่าง, Deploy command `npx wrangler deploy`
-3. กด Deploy จะได้ลิงก์ `https://rongd.<ชื่อบัญชี>.workers.dev`
+3. กด Deploy จะได้ลิงก์ `https://rongd-pro.<ชื่อบัญชี>.workers.dev` (branch นี้ใช้ Worker ชื่อ rongd-pro แยกจากเว็บฟรีบน main)
 
 **ทางที่ 2: deploy จากเครื่อง**
 ```
