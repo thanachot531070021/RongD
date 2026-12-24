@@ -64,13 +64,19 @@ function login(bad) {
   $('#tokenIn').classList.toggle('bad', !!bad);
   setTimeout(() => $('#tokenIn').focus(), 50);
 }
+// ถ้าเซิร์ฟเวอร์ยังไม่มี ADMIN_TOKEN บอกให้ชัด จะได้ไม่คิดว่าพิมพ์ผิด
+function checkAdminSet() {
+  fetch('/api/info').then(r => r.json()).then(j => {
+    if (j.adminSet === false) $('#loginErr').innerHTML = icon('warn') + '<div>เว็บนี้ยังไม่เห็น ADMIN_TOKEN ตั้งใน Cloudflare เป็นแบบ Secret แล้วกด Deploy ก่อน</div>';
+  }).catch(() => {});
+}
 $('#loginForm').onsubmit = (e) => {
   e.preventDefault(); const t = $('#tokenIn').value.trim(); if (!t) return;
   token = t; localStorage.setItem('rq_admin', t); load();
 };
 $('#tokenIn').addEventListener('input', () => { $('#tokenIn').classList.remove('bad'); $('#loginErr').innerHTML = ''; });
 readyForm($('#loginForm'), () => $('#tokenIn').value.trim().length > 0);
-const authFail = () => { token = ''; localStorage.removeItem('rq_admin'); login(true); };
+const authFail = () => { token = ''; localStorage.removeItem('rq_admin'); login(true); checkAdminSet(); };
 
 async function load() {
   if (!token) return login();

@@ -20,6 +20,8 @@
 .home #sponsor .sponsor{margin:0}
 .sec-sub{font-size:15px;color:var(--muted);line-height:1.5;margin:4px 0 14px}
 footer{border-top:1px solid var(--line);padding-top:16px;font-size:15px;color:var(--muted);line-height:1.6}
+.tip-d{display:none}
+@media (min-width:900px){.tip-d{display:block}.tip-m{display:none!important}}
 footer .links{display:flex;gap:20px;margin-top:4px}
 footer a,footer .tiplink{color:var(--text);text-decoration:underline;text-underline-offset:3px}
 @media (min-width:900px){
@@ -45,6 +47,7 @@ footer a,footer .tiplink{color:var(--text);text-decoration:underline;text-underl
       <div class="sec-sub">ห้องที่สร้างจากเครื่องนี้ คุณเป็นหัวหน้าห้อง ถ้าเปลี่ยนเครื่องจะไม่เห็นรายการนี้</div>
       <div id="myRooms"></div>
     </section>
+    <div class="hidden tipwrap tip-d"><div class="tipcard"><span class="cup" aria-hidden="true">☕</span><div class="tx"><b>ร้องดีใช้ฟรี</b><span>ถ้าชอบ ช่วยค่าเซิร์ฟเวอร์ด้วยการเลี้ยงกาแฟทีมงานได้</span></div><button class="btn small" data-tip>เลี้ยงกาแฟ</button></div></div>
   </div>
 
   <div class="cards">
@@ -76,6 +79,7 @@ footer a,footer .tiplink{color:var(--text);text-decoration:underline;text-underl
     </section>
   </div>
 
+  <div class="hidden tipwrap tip-m" style="grid-column:1/-1"><div class="tipcard"><span class="cup" aria-hidden="true">☕</span><div class="tx"><b>ร้องดีใช้ฟรี</b><span>ถ้าชอบ ช่วยค่าเซิร์ฟเวอร์ด้วยการเลี้ยงกาแฟทีมงานได้</span></div><button class="btn small" data-tip>เลี้ยงกาแฟ</button></div></div>
   <div id="sponsor"></div>
   <footer>
     <div>ใช้ฟรี แขกได้ 15 คน · Party Pass รับได้ 50 คน ไม่มีโลโก้บนจอ ไม่ต่ออายุอัตโนมัติ</div>
@@ -173,8 +177,9 @@ $('#myRooms').onclick = async (e) => {
 };
 renderMine();
 renderSponsor($('#sponsor'), 'home');
-fetch('/api/info').then(r => r.json()).then(j => { if (j.tips) $('#tipBtn').classList.remove('hidden'); }).catch(() => {});
+fetch('/api/info').then(r => r.json()).then(j => { if (j.tips) { $('#tipBtn').classList.remove('hidden'); document.querySelectorAll('.tipwrap').forEach(x => x.classList.remove('hidden')); } }).catch(() => {});
 $('#tipBtn').onclick = tipDialog;
+document.addEventListener('click', (e) => { if (e.target.closest('[data-tip]')) tipDialog(); });
 setupThemeButton($('#themeBtn'));
 </script>
 </body></html>

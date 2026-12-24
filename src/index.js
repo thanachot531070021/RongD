@@ -182,7 +182,7 @@ export default {
 
     // ---------- แอดมิน: ดูห้องทั้งหมด (ใช้ ADMIN_TOKEN) ----------
     if (p === '/api/admin/rooms' && req.method === 'GET') {
-      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์', code: env.ADMIN_TOKEN ? 'bad' : 'noadmin' }, 401);
       const list = (await registry(env).listRooms()).slice(0, 300);
       const rooms = (await Promise.all(list.map(async ({ pin, roomId }) => {
         try { const i = await roomStub(env, roomId).adminInfo(); return i ? { ...i, pin } : null; } catch { return null; }
@@ -195,14 +195,14 @@ export default {
     }
     m = p.match(/^\/api\/admin\/rooms\/([0-9a-f]{16})\/close$/);
     if (m && req.method === 'POST') {
-      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์', code: env.ADMIN_TOKEN ? 'bad' : 'noadmin' }, 401);
       const ok = await roomStub(env, m[1]).adminClose();
       return ok ? json({ ok: true }) : json({ error: 'ไม่พบห้อง' }, 404);
     }
 
     // ---------- หลังบ้าน: ยืนยันเงินเข้า (ใช้ ADMIN_TOKEN) ----------
     if (p.startsWith('/api/admin/')) {
-      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์' }, 401);
+      if (!isAdmin(req, env)) return json({ error: 'ไม่มีสิทธิ์', code: env.ADMIN_TOKEN ? 'bad' : 'noadmin' }, 401);
       if (!env.DB) return json({ error: 'ยังไม่ได้ผูก D1' }, 503);
       if (p === '/api/admin/orders' && req.method === 'GET') {
         const status = url.searchParams.get('status') || 'pending';
@@ -273,7 +273,7 @@ export default {
       return new Response(svg, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
     }
 
-    if (p === '/api/info') return json({ lan: env.LAN_URL ? [env.LAN_URL] : [], passPrice: passPrice(env), passHours: PASS_HOURS, payments: !!(env.DB && env.PROMPTPAY_ID), tips: !!env.PROMPTPAY_ID });
+    if (p === '/api/info') return json({ lan: env.LAN_URL ? [env.LAN_URL] : [], passPrice: passPrice(env), passHours: PASS_HOURS, payments: !!(env.DB && env.PROMPTPAY_ID), tips: !!env.PROMPTPAY_ID, db: !!env.DB, adminSet: !!env.ADMIN_TOKEN });
 
     // WebSocket เข้าห้อง: /ws?pin=123456 หรือ /ws?room=<id> (หัวหน้าห้อง)
     if (p === '/ws') {

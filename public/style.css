@@ -149,6 +149,7 @@ h3{font-size:var(--fs-md)}
 .qrow .qm em{display:block;font-style:normal;font-size:var(--fs-xs);font-weight:600;color:var(--accent-text)}
 .qrow.mine{background:var(--panel2)}
 .qrow.mine .qn{color:var(--accent-text)}
+.iconbtn.play{color:var(--accent-text)}
 .qrow.moved{outline:2px solid var(--accent);outline-offset:-2px}
 .iconbtn{width:var(--tap);height:var(--tap);border:0;background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:var(--r)}
 .iconbtn:hover{background:var(--panel2)}
@@ -228,6 +229,17 @@ label.switch small{display:block;color:var(--muted);font-size:13px}
 .paydone{text-align:center;padding:18px 0 6px}
 .paydone .ck{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#06210f;display:grid;place-items:center;margin:0 auto 10px;animation:pop .3s}
 
+/* ---------- เลี้ยงกาแฟ: การ์ดที่เห็นชัด ---------- */
+.tipcard{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel2)}
+.tipcard .cup{font-size:30px;line-height:1;flex:none}
+.tipcard .tx{flex:1;min-width:0;font-size:var(--fs-sm);line-height:1.45}
+.tipcard .tx b{display:block;font-size:var(--fs-md)}
+.tipcard .tx span{color:var(--muted)}
+.tipcard .btn{flex:none}
+.tipbtn{display:inline-flex;align-items:center;gap:6px;height:var(--tap);padding:0 12px;border-radius:var(--r);border:1px solid var(--accent);background:transparent;color:var(--accent-text);font-weight:700;font-size:var(--fs-sm);flex:none;white-space:nowrap;cursor:pointer}
+@media (max-width:420px){.tipbtn span{display:none}.tipbtn{width:var(--tap);justify-content:center;padding:0;font-size:20px}}
+.tipbtn:hover{background:var(--accent);color:var(--accent-ink)}
+
 /* ---------- ปุ่มสลับโหมดมืด/สว่าง ---------- */
 .themebtn{width:var(--tap);height:var(--tap);padding:0;display:inline-grid;place-items:center;border-radius:var(--r);border:1px solid var(--edge);background:transparent;color:var(--text);flex:none}
 .themebtn:hover{border-color:var(--text)}
@@ -261,3 +273,8 @@ label.switch small{display:block;color:var(--muted);font-size:13px}
   .atable tr{border-bottom:1px solid var(--line);padding:14px 0}
   .atable td{border:0;padding:2px 0}
 }
+/* ปุ่มค้นหาข้างช่อง (จอคอม) */
+.srow{display:flex;gap:8px;align-items:stretch}
+.srow .searchbox{flex:1;min-width:0}
+.srow .sgo{display:none;height:48px;padding:0 22px;flex:none}
+@media (min-width:600px){.srow .sgo{display:inline-flex}}

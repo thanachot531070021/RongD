@@ -107,6 +107,7 @@ html,body{height:100%}
       <div class="nm" id="roomName">…</div>
       <div class="st"><span id="conn" class="conn"></span><span>· <span id="who"></span> · <span class="mono" id="mCount">0</span> คน</span></div>
     </div>
+    <button class="tipbtn hidden" data-tip id="tipHead" aria-label="เลี้ยงกาแฟทีมงาน">☕ <span>เลี้ยงกาแฟ</span></button>
     <button class="themebtn" data-theme-btn></button>
     <a href="/" class="btn ghost small">ออก</a>
   </div>
@@ -151,11 +152,14 @@ html,body{height:100%}
   <div class="main scroll" id="main">
     <section id="tab-search">
       <div class="sbar">
-        <form id="searchForm" class="searchbox" novalidate role="search">
-          <span data-icon="search"></span>
-          <input type="search" id="q" placeholder="ชื่อเพลง ศิลปิน หรือลิงก์ YouTube" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาเพลง">
-          <button type="button" class="clear hidden" id="qClear" aria-label="ล้างคำค้น"></button>
-        </form>
+        <div class="srow">
+          <form id="searchForm" class="searchbox" novalidate role="search">
+            <span data-icon="search"></span>
+            <input type="search" id="q" placeholder="ชื่อเพลง ศิลปิน หรือลิงก์ YouTube" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาเพลง">
+            <button type="button" class="clear hidden" id="qClear" aria-label="ล้างคำค้น"></button>
+          </form>
+          <button type="submit" form="searchForm" class="btn sgo">ค้นหา</button>
+        </div>
         <div class="sopts">
           <label><input type="checkbox" id="karaokeOnly" checked> เฉพาะคาราโอเกะ</label>
           <span class="muted" id="limitInfo"></span>
@@ -163,7 +167,7 @@ html,body{height:100%}
       </div>
       <div id="results"></div>
       <div id="sponsor"></div>
-      <div class="muted" style="font-size:var(--fs-xs);text-align:center;margin:8px 0 16px" id="tipRow">ร้องดีใช้ฟรี · <button class="tiplink" id="tipBtn">เลี้ยงกาแฟทีมงาน</button></div>
+      <div class="hidden" id="tipRow" style="margin:16px 0"><div class="tipcard"><span class="cup" aria-hidden="true">☕</span><div class="tx"><b>ร้องดีใช้ฟรี</b><span>ชอบไหม เลี้ยงกาแฟทีมงานสักแก้ว</span></div><button class="btn small" data-tip>เลี้ยงกาแฟ</button></div></div>
     </section>
     <section id="tab-queue" class="hidden">
       <div id="queue"></div>
@@ -352,8 +356,9 @@ function renderQueue() {
   const m = s.lastMove, fresh = m && Date.now() - m.at < 15000 && m.by !== myName();
   $('#queue').innerHTML = `<div class="qhead"><span>${isHost ? 'คุณเป็นหัวหน้าห้อง' : 'ลากเพื่อสลับคิวได้ทุกคน'}</span><span>รวมราว <b>${total}</b> นาที</span></div>` +
     s.queue.map((q, i) => {
-      const mine = q.byId === me();
-      const acts = (isHost && i > 0 ? `<button class="iconbtn" data-pin="${esc(q.id)}" aria-label="เล่นเป็นเพลงถัดไป">${icon('up')}</button>` : '') +
+      const mine = q.byId === me(), canPlayNow = isHost || s.settings.guestsCanSkip;
+      const acts = (canPlayNow ? `<button class="iconbtn play" data-play="${esc(q.id)}" aria-label="เล่นเพลง ${esc(q.title)} เลย">${icon('play')}</button>` : '') +
+        (isHost && i > 0 ? `<button class="iconbtn" data-pin="${esc(q.id)}" aria-label="เล่นเป็นเพลงถัดไป">${icon('up')}</button>` : '') +
         (mine || isHost ? `<button class="iconbtn del" data-del="${esc(q.id)}" aria-label="ลบเพลง ${esc(q.title)}">${icon('trash')}</button>` : '');
       return qrowHtml(q, i + 1, { drag: true, actions: acts, note: fresh && m.id === q.id ? `${m.by} เพิ่งเลื่อนเพลงนี้` : '' });
     }).join('');
@@ -381,11 +386,12 @@ function renderResults() {
     box.innerHTML = `<div class="empty pad"><h3>ไม่เจอ “${esc(lastQuery)}”</h3><p>${ko ? 'ลองพิมพ์สั้นลง หรือค้นหาทุกคลิป ไม่เฉพาะคาราโอเกะ' : 'ลองพิมพ์ชื่อเพลงคู่กับชื่อศิลปิน'}</p>${ko ? `<button class="btn soft" style="margin-top:16px" data-all>${icon('search')}ค้นหาทุกคลิป</button>` : ''}</div>`;
     return;
   }
+  $('#tipRow').classList.toggle('hidden', !(tipsOn && results.length));
   if (!results.length) {
     const idx = s.queue.findIndex(q => q.byId === me());
     box.innerHTML = idx === 0
       ? '<div class="empty pad"><h3>อีกเพลงเดียวถึงตาคุณ</h3><p>ระหว่างรอ จองเพลงต่อไปไว้ก่อนก็ได้</p></div>'
-      : '<div class="empty pad"><h3>อยากร้องเพลงอะไร</h3><p>พิมพ์ชื่อเพลงหรือศิลปิน แล้วกดจอง<br>ถึงตาเมื่อไหร่ หน้านี้จะเรียกคุณเอง</p></div>';
+      : '<div class="empty pad"><h3>อยากร้องเพลงอะไร</h3><p>พิมพ์ชื่อเพลงหรือศิลปิน แล้วกดจอง<br>ถึงตาเมื่อไหร่ หน้านี้จะเรียกคุณเอง</p></div>' + (tipsOn ? '<div style="padding:0 16px"><div class="tipcard"><span class="cup" aria-hidden="true">☕</span><div class="tx"><b>ร้องดีใช้ฟรี</b><span>ชอบไหม เลี้ยงกาแฟทีมงานสักแก้ว</span></div><button class="btn small" data-tip>เลี้ยงกาแฟ</button></div></div>' : '');
     return;
   }
   const online = socket && socket.connected;
@@ -423,6 +429,11 @@ async function doSearch(q) {
 }
 $('#searchForm').onsubmit = (e) => { e.preventDefault(); const q = $('#q').value.trim(); if (!q) return; $('#q').blur(); doSearch(q); };
 $('#q').addEventListener('input', () => $('#qClear').classList.toggle('hidden', !$('#q').value));
+// วางชื่อเพลงหรือลิงก์แล้วค้นให้ทันที ไม่ต้องกด Enter
+$('#q').addEventListener('paste', () => setTimeout(() => {
+  const q = $('#q').value.trim(); $('#qClear').classList.toggle('hidden', !q);
+  if (q) { $('#q').blur(); doSearch(q); }
+}, 0));
 $('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hidden'); results = []; searchState = 'idle'; renderResults(); $('#q').focus(); };
 $('#karaokeOnly').checked = localStorage.getItem('k_karaoke') !== '0';
 $('#karaokeOnly').onchange = (e) => { localStorage.setItem('k_karaoke', e.target.checked ? '1' : '0'); if ($('#q').value.trim()) doSearch($('#q').value.trim()); };
@@ -448,7 +459,7 @@ $('#results').onclick = (e) => {
 // ---- คิว ----
 enableQueueDrag($('#queue'), (id, to) => socket.emit('move', { id, to }));
 $('#queue').addEventListener('dragdone', () => state && renderQueue());
-$('#queue').onclick = (e) => {
+$('#queue').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.go) return setTab(b.dataset.go);
   if (b.dataset.del) {
@@ -457,6 +468,12 @@ $('#queue').onclick = (e) => {
     toast('ลบเพลงออกจากคิวแล้ว', 'ok', q && q.byId === me() ? { sub: q.title, action: 'จองคืน', onAction: () => socket.emit('add', q) } : {});
   }
   if (b.dataset.pin) { socket.emit('pin', b.dataset.pin); toast('ดันขึ้นเป็นเพลงถัดไปแล้ว', 'ok'); }
+  if (b.dataset.play) {
+    const q = state.queue.find(x => x.id === b.dataset.play); if (!q) return;
+    // มีคนร้องอยู่ ถามก่อนกันกดพลาด
+    if (state.nowPlaying && !(await confirmBox('ตัดเพลงที่กำลังร้อง?', `แล้วเล่น “${q.title}” ของ ${q.byName} เลย`, 'เล่นเลย'))) return;
+    socket.emit('playNow', q.id); toast('เล่นเพลงนี้แล้ว', 'ok', { sub: q.title });
+  }
 };
 
 // ---- ควบคุมจอ ----
@@ -490,8 +507,10 @@ document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => setTa
 // ผู้สนับสนุน + เลี้ยงกาแฟ (อยู่บนมือถือเท่านั้น ไม่อยู่บนจอวิดีโอ)
 renderSponsor($('#sponsor'), 'remote');
 setInterval(() => renderSponsor($('#sponsor'), 'remote'), 5 * 60 * 1000);
-fetch('/api/info').then(r => r.json()).then(j => { if (!j.tips) $('#tipRow').classList.add('hidden'); }).catch(() => {});
-$('#tipBtn').onclick = tipDialog;
+let tipsOn = false;
+fetch('/api/info').then(r => r.json()).then(j => { tipsOn = !!j.tips; $('#tipHead').classList.toggle('hidden', !tipsOn); if (state) renderResults(); }).catch(() => {});
+// ปุ่มเลี้ยงกาแฟมีหลายที่ (หัวจอ การ์ดตอนยังไม่ค้น การ์ดใต้ผลค้นหา)
+document.addEventListener('click', (e) => { if (e.target.closest('[data-tip]')) tipDialog(); });
 
 if (!isPin(key) && !host) location.href = '/';
 else if (!myName()) askName();

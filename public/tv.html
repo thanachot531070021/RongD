@@ -75,6 +75,7 @@ body{overflow:hidden}
 .queue .qrow .qm small{font-size:calc(15 * var(--u))}
 .queue .iconbtn{width:36px;height:36px;color:var(--muted)}
 .queue .qrow .acts{display:none}
+.queue .iconbtn.play{color:var(--accent-text)}
 .queue .qrow:hover .acts{display:flex}
 .queue .empty{font-size:calc(16 * var(--u));color:var(--muted);padding:calc(16 * var(--u)) 0}
 .sfoot{flex:none;border-top:1px solid var(--line)}
@@ -467,7 +468,7 @@ function renderQueue(s = state) {
   $('#queue').innerHTML = s.queue.length
     ? s.queue.map((q, i) => qrowHtml(q, i + 1, {
         drag: true, thumb: true,
-        actions: `<span class="acts">${i > 0 ? `<button class="iconbtn" data-pin="${esc(q.id)}" aria-label="เล่นเป็นเพลงถัดไป">${icon('up')}</button>` : ''}<button class="iconbtn del" data-del="${esc(q.id)}" aria-label="ลบ">${icon('trash')}</button></span>`,
+        actions: `<span class="acts"><button class="iconbtn play" data-play="${esc(q.id)}" aria-label="เล่นเพลงนี้เลย" title="เล่นเลย">${icon('play')}</button>${i > 0 ? `<button class="iconbtn" data-pin="${esc(q.id)}" aria-label="เล่นเป็นเพลงถัดไป" title="เล่นต่อจากเพลงนี้">${icon('up')}</button>` : ''}<button class="iconbtn del" data-del="${esc(q.id)}" aria-label="ลบ">${icon('trash')}</button></span>`,
       })).join('')
     : '<div class="empty">ยังไม่มีเพลงในคิว ให้เพื่อนสแกน QR แล้วจองได้เลย</div>';
   flashMoved($('#queue'), s);
@@ -636,6 +637,7 @@ $('#queue').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) { socket.emit('remove', b.dataset.del); tvToast('ลบเพลงออกจากคิวแล้ว', 'ok'); }
   if (b.dataset.pin) socket.emit('pin', b.dataset.pin);
+  if (b.dataset.play) { socket.emit('playNow', b.dataset.play); tvToast('เล่นเพลงนี้แล้ว', 'ok'); }
 };
 $('#setFair').onchange = (e) => socket.emit('settings', { fairQueue: e.target.checked });
 $('#setSkip').onchange = (e) => socket.emit('settings', { guestsCanSkip: e.target.checked });
