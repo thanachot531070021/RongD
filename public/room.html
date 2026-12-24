@@ -63,37 +63,14 @@ html,body{height:100%}
 .turn .btn-group .btn{min-height:56px}
 .turn .btn-group .btn+.btn{border-left:0}
 .turn .grow{flex:1}
-.turn .turnsearch{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink);font-weight:700;margin-bottom:12px;gap:8px}
 /* แท็บเล็ต: กว้างขึ้น */
 @media (min-width:768px){
   .app{max-width:760px}
   .head .nm{font-size:22px}
 }
-/* คอม/จอใหญ่: 2 ฝั่ง ซ้ายเพลงที่เล่น+ค้นหา ขวาคิวโชว์ตลอด */
+/* คอม/จอใหญ่: ยังเป็นแท็บเหมือนเดิม แค่กว้างขึ้น */
 @media (min-width:1100px){
-  .app{max-width:1400px;display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,32%);grid-template-rows:auto auto auto minmax(0,1fr) auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  .app>.head{grid-column:1/-1;grid-row:1;padding:16px 24px 12px}
-  .app>#offBanner{grid-column:1/-1;grid-row:2}
-  .app>#now{grid-column:1;grid-row:3;padding:16px 24px}
-  .app>#turn{grid-column:1;grid-row:3;padding:18px 24px 20px;overflow:visible}
-  .turn h1{font-size:34px}
-  .turn h1 br{display:none}
-  .turn .tt{margin-top:6px;font-size:20px}
-  .turn .tm{margin-top:12px}
-  .turn .grow{display:none}
-  .turn .turnsearch{display:none}
-  .turn .ctl3{margin-top:14px}
-  .turn .btn,.turn .btn-group .btn{min-height:46px}
-  .turn .ctl3 .btn{flex-direction:row;gap:8px}
-  .app>#main,.app>#main.hidden{display:contents!important}
-  #tab-search,#tab-search.hidden{display:block!important;grid-column:1;grid-row:4/6;overflow:auto;min-height:0;padding-bottom:24px}
-  #tab-search{padding:0 8px 24px!important}
-  #tab-search .sbar{padding:16px 16px 0}
-  #tipRow{margin:16px!important}
-  #tab-queue,#tab-queue.hidden{display:block!important;grid-column:2;grid-row:3/5;overflow:auto;min-height:0;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg)}
-  .app>#mybar{grid-column:2;grid-row:5;border-left:1px solid var(--line)}
-  .app>#mybar.hidden{display:none!important}
-  .app>.tabbar{display:none}
+  .app{max-width:900px}
   .now .np img,.now .np .ph{width:128px;height:72px}
   .now .t{font-size:20px}
 }
@@ -171,7 +148,6 @@ html,body{height:100%}
     <div class="tm"><span id="turnPos">0:00</span><span id="turnDur"></span></div>
     <div class="pb"><i id="turnBar"></i></div>
     <div class="grow"></div>
-    <button class="btn turnsearch" type="button" id="turnSearch"></button>
     <div class="ctl3">
       <button class="btn" data-ctrl="pause"></button>
       <button class="btn" data-ctrl="restart"></button>
@@ -326,7 +302,6 @@ function render(s) {
   $('#turn').classList.toggle('hidden', !showTurn);
   $('#now').classList.toggle('hidden', showTurn);
   $('#main').classList.toggle('hidden', showTurn);
-  $('#app').classList.toggle('turnOn', showTurn);
   if (showTurn) { $('#turnTitle').textContent = np.title; $('#turnDur').textContent = np.duration || ''; }
 
   // การ์ดเพลงที่เล่นอยู่
@@ -539,8 +514,6 @@ function setTab(t) {
   state && render(state);
 }
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-$('#turnSearch').innerHTML = icon('search') + 'ค้นหา / จองเพลงต่อ';
-$('#turnSearch').onclick = () => { setTab('search'); setTimeout(() => $('#q').focus(), 60); };
 
 // ผู้สนับสนุน + เลี้ยงกาแฟ (อยู่บนมือถือเท่านั้น ไม่อยู่บนจอวิดีโอ)
 renderSponsor($('#sponsor'), 'remote');
