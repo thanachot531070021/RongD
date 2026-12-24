@@ -74,10 +74,17 @@ html,body{height:100%}
   .app>.head{grid-column:1/-1;grid-row:1;padding:16px 24px 12px}
   .app>#offBanner{grid-column:1/-1;grid-row:2}
   .app>#now{grid-column:1;grid-row:3;padding:16px 24px}
-  .app>#turn{grid-column:1;grid-row:3/6}
+  .app>#turn{grid-column:1;grid-row:3;padding:18px 24px 20px;overflow:visible}
+  .turn h1{font-size:34px}
+  .turn h1 br{display:none}
+  .turn .tt{margin-top:6px;font-size:20px}
+  .turn .tm{margin-top:12px}
+  .turn .grow{display:none}
+  .turn .ctl3{margin-top:14px}
+  .turn .btn,.turn .btn-group .btn{min-height:46px}
+  .turn .ctl3 .btn{flex-direction:row;gap:8px}
   .app>#main,.app>#main.hidden{display:contents!important}
   #tab-search,#tab-search.hidden{display:block!important;grid-column:1;grid-row:4/6;overflow:auto;min-height:0;padding-bottom:24px}
-  .app.turnOn #tab-search,.app.turnOn #tab-search.hidden{display:none!important}
   #tab-search{padding:0 8px 24px!important}
   #tab-search .sbar{padding:16px 16px 0}
   #tipRow{margin:16px!important}
