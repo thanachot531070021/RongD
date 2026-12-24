@@ -63,6 +63,7 @@ html,body{height:100%}
 .turn .btn-group .btn{min-height:56px}
 .turn .btn-group .btn+.btn{border-left:0}
 .turn .grow{flex:1}
+.turn .turnsearch{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink);font-weight:700;margin-bottom:12px;gap:8px}
 /* แท็บเล็ต: กว้างขึ้น */
 @media (min-width:768px){
   .app{max-width:760px}
@@ -80,6 +81,7 @@ html,body{height:100%}
   .turn .tt{margin-top:6px;font-size:20px}
   .turn .tm{margin-top:12px}
   .turn .grow{display:none}
+  .turn .turnsearch{display:none}
   .turn .ctl3{margin-top:14px}
   .turn .btn,.turn .btn-group .btn{min-height:46px}
   .turn .ctl3 .btn{flex-direction:row;gap:8px}
@@ -169,6 +171,7 @@ html,body{height:100%}
     <div class="tm"><span id="turnPos">0:00</span><span id="turnDur"></span></div>
     <div class="pb"><i id="turnBar"></i></div>
     <div class="grow"></div>
+    <button class="btn turnsearch" type="button" id="turnSearch"></button>
     <div class="ctl3">
       <button class="btn" data-ctrl="pause"></button>
       <button class="btn" data-ctrl="restart"></button>
@@ -536,6 +539,8 @@ function setTab(t) {
   state && render(state);
 }
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('#turnSearch').innerHTML = icon('search') + 'ค้นหา / จองเพลงต่อ';
+$('#turnSearch').onclick = () => { setTab('search'); setTimeout(() => $('#q').focus(), 60); };
 
 // ผู้สนับสนุน + เลี้ยงกาแฟ (อยู่บนมือถือเท่านั้น ไม่อยู่บนจอวิดีโอ)
 renderSponsor($('#sponsor'), 'remote');
