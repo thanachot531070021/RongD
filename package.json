@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "start": "node scripts/dev.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build": "node scripts/build.mjs"
   },
   "license": "MIT",
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "wrangler": "^4.176.1"
   },
   "dependencies": {

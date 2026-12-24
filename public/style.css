@@ -149,6 +149,7 @@ h3{font-size:var(--fs-md)}
 .qrow .qm em{display:block;font-style:normal;font-size:var(--fs-xs);font-weight:600;color:var(--accent-text)}
 .qrow.mine{background:var(--panel2)}
 .qrow.mine .qn{color:var(--accent-text)}
+.iconbtn.play{color:var(--accent-text)}
 .qrow.moved{outline:2px solid var(--accent);outline-offset:-2px}
 .iconbtn{width:var(--tap);height:var(--tap);border:0;background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:var(--r)}
 .iconbtn:hover{background:var(--panel2)}
@@ -242,3 +243,8 @@ label.switch small{display:block;color:var(--muted);font-size:13px}
   .atable tr{border-bottom:1px solid var(--line);padding:14px 0}
   .atable td{border:0;padding:2px 0}
 }
+/* ปุ่มค้นหาข้างช่อง (จอคอม) */
+.srow{display:flex;gap:8px;align-items:stretch}
+.srow .searchbox{flex:1;min-width:0}
+.srow .sgo{display:none;height:48px;padding:0 22px;flex:none}
+@media (min-width:600px){.srow .sgo{display:inline-flex}}

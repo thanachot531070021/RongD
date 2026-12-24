@@ -131,6 +131,12 @@ export class Room extends DurableObject {
         room.lastMove = { id: d, by: me.name, at: Date.now() };
         return this.broadcast();
       }
+      case 'playNow': { // เล่นเพลงในคิวทันที (ข้ามเพลงที่กำลังเล่น) สิทธิ์เดียวกับปุ่มข้าม
+        if (!canControl && !room.settings.guestsCanSkip) return;
+        if (!this.moveSong(d, 0)) return;
+        this.playNext();
+        return this.broadcast();
+      }
       case 'move': { // ลากเลื่อนคิว: { id, to } ทุกคนในห้องลากได้
         if (!d || !this.moveSong(d.id, d.to)) return;
         room.lastMove = { id: d.id, by: me.name, at: Date.now() }; // ให้ทุกจอกะพริบแถวที่ถูกย้าย
